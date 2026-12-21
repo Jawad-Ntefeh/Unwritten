@@ -1,4 +1,7 @@
-import type { WorldRules } from '../engine'
+import type { WorldRules } from '../../engine'
+import { TALENTS } from '../talents'
+import { TITLES } from '../titles'
+import { TEST_SKILLS } from './skills'
 
 /**
  * Handmade world used by tests and the debug panel until world generation
@@ -15,6 +18,17 @@ export const TEST_WORLD: WorldRules = {
   },
   startYear: 1012,
   lifespanYears: 80,
+  worldStats: [
+    {
+      id: 'aether',
+      name: 'Aether',
+      description: 'How much of the world’s power your body can hold.',
+      start: [0, 5],
+    },
+  ],
+  talents: TALENTS,
+  skills: TEST_SKILLS,
+  titles: TITLES,
   skipEvents: [
     {
       id: 'fever',

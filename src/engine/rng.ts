@@ -17,6 +17,8 @@ const UINT32 = 4294967296
 export const STREAM_NAMES = [
   'world',
   'birth',
+  'character',
+  'skills',
   'events',
   'skip',
   'combat',

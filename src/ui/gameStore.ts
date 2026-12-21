@@ -4,6 +4,7 @@ import { TEST_WORLD } from '../content/testWorld'
 import {
   applyAction,
   createRun,
+  OutdatedSaveError,
   type Action,
   type GameState,
   type LogEntry,
@@ -12,7 +13,8 @@ import {
 } from '../engine'
 import { deleteRun, loadRun, saveRun, UnwrittenDB } from '../save'
 
-export type RunStatus = 'loading' | 'none' | 'active' | 'error'
+/** 'outdated': a life saved by an older version; it can only be abandoned. */
+export type RunStatus = 'loading' | 'none' | 'active' | 'outdated' | 'error'
 
 export interface GameStoreState {
   status: RunStatus
@@ -60,13 +62,14 @@ export function createGameStore(db: UnwrittenDB) {
           set({ status: 'none', state: null, history: [], error: null })
         }
       } catch (err) {
-        set({ status: 'error', error: (err as Error).message })
+        const status = err instanceof OutdatedSaveError ? 'outdated' : 'error'
+        set({ status, state: null, history: [], error: (err as Error).message })
       }
     },
 
     async startRun(options = {}) {
       if (get().busy) return
-      if (get().state) {
+      if (get().state || get().status === 'outdated') {
         set({ error: 'A life is already in progress. Only one life at a time.' })
         return
       }

@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import { ActionSchema, hashValue, parseGameState, type Action, type GameState } from '../engine'
+import {
+  ActionSchema,
+  hashValue,
+  OutdatedSaveError,
+  parseGameState,
+  type Action,
+  type GameState,
+} from '../engine'
 import type { RunRecord, UnwrittenDB } from './db'
 
 export class CorruptSaveError extends Error {
@@ -31,7 +38,10 @@ export async function saveRun(
   await db.runs.put(record)
 }
 
-/** Loads and validates the life in progress, or returns null if there is none. */
+/**
+ * Loads and validates the life in progress, or returns null if there is none.
+ * Throws OutdatedSaveError for an older save format, CorruptSaveError otherwise.
+ */
 export async function loadRun(db: UnwrittenDB): Promise<LoadedRun | null> {
   const record = await db.runs.get('current')
   if (!record) return null
@@ -41,6 +51,7 @@ export async function loadRun(db: UnwrittenDB): Promise<LoadedRun | null> {
     state = parseGameState(record.state)
     history = z.array(ActionSchema).parse(record.history)
   } catch (err) {
+    if (err instanceof OutdatedSaveError) throw err
     throw new CorruptSaveError(`Save failed validation: ${(err as Error).message}`)
   }
   if (hashValue(state) !== record.stateHash) {
