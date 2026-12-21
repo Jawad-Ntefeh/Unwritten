@@ -12,7 +12,26 @@ import {
   trainStat,
   type StepContext,
 } from './character'
-import { arrive, requireTravel, revealRoutes, visit } from './navigation'
+import { addItem, clampPools, fillPools, hourlyRecovery, requireUsable, consumeItem } from './body'
+import {
+  AMBUSH_PERCENT_PER_DANGER,
+  COMBAT_ACTION_MINUTES,
+  combatAttack,
+  combatDefend,
+  combatFlee,
+  combatItem,
+  combatObserve,
+  combatTalk,
+  enemyDef,
+  EXPLORE_BLOCK_HOURS,
+  EXPLORE_PERCENT_PER_DANGER,
+  requireAttack,
+  requireCombatItem,
+  requireTalkDown,
+  rollEncounter,
+  startCombat,
+} from './combat'
+import { arrive, locationById, requireTravel, revealRoutes, visit } from './navigation'
 import {
   dismiss,
   npcSeasonTick,
@@ -92,7 +111,7 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
     world: structuredClone(world),
     rng: {},
     clock: birthTime,
-    life: { birthTime, chapter: 'Childhood', alive: true },
+    life: { birthTime, chapter: 'Childhood', alive: true, deathTime: null, causeOfDeath: null },
     character,
     pity: {},
     rarestFind: null,
@@ -102,6 +121,8 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
     nextNpcId: 0,
     reputation: Object.fromEntries(world.factions.map((f) => [f.id, f.startingReputation])),
     companions: [],
+    inventory: [],
+    combat: null,
     scheduled: [],
     nextEventId: 0,
     log: [],
@@ -113,6 +134,8 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
   }
   visit(state, world.startLocationId)
   populateWorld(state, streams.get('npc'))
+  fillPools(state)
+  for (const { itemId, qty } of world.startingItems) addItem(state, itemId, qty)
   const step = new Step(state, streams)
   step.log('birth', `You are born in ${world.name}. ${formatDate(birthTime, cal)}.`)
   step.log('talent', `[INNATE TALENT] ${talent.name} [${talent.rarity}]. ${talent.description}`)
@@ -132,6 +155,12 @@ export function applyAction(state: GameState, action: Action): StepResult {
 }
 
 function applyActionUnchecked(state: GameState, action: Action): StepResult {
+  const isCombat = action.type.startsWith('combat/')
+  const isDebug = action.type.startsWith('debug/')
+  if (state.combat && !isCombat && !isDebug) {
+    throw new InvalidActionError('You are in a fight.')
+  }
+  if (!state.combat && isCombat) throw new InvalidActionError('You are not in a fight.')
   const step = new Step(structuredClone(state), new RngStreams(state.seed, state.rng))
   const cal = state.world.calendar
 
@@ -178,6 +207,88 @@ function applyActionUnchecked(state: GameState, action: Action): StepResult {
       const exit = requireTravel(state, action.to)
       step.advanceTo(step.state.clock + exit.route.hours * MINUTES_PER_HOUR, false)
       arrive(step, exit)
+      const danger = exit.route.danger
+      rollEncounter(step, exit.to, danger, danger * AMBUSH_PERCENT_PER_DANGER, 'travel')
+      break
+    }
+    case 'explore': {
+      requireRange('Explore hours', action.hours, 1, 24)
+      const here = locationById(state.world, state.location.current)
+      let left = action.hours
+      let fought = false
+      while (left > 0 && !fought) {
+        const block = Math.min(EXPLORE_BLOCK_HOURS, left)
+        left -= block
+        if (step.advanceTo(step.state.clock + block * MINUTES_PER_HOUR, true)) break
+        fought = rollEncounter(
+          step,
+          here,
+          here.danger,
+          here.danger * EXPLORE_PERCENT_PER_DANGER,
+          'explore',
+        )
+      }
+      if (!fought && !step.interruptedBy) {
+        step.log(
+          'travel',
+          `You explore ${here.name} for ${action.hours} hours but find nothing of note.`,
+        )
+      }
+      break
+    }
+    case 'useItem': {
+      requireUsable(state, action.itemId)
+      step.advanceTo(step.state.clock + 1, false)
+      consumeItem(step, action.itemId)
+      break
+    }
+    case 'combat/attack': {
+      requireAttack(state, action.skillId, action.target)
+      step.advanceTo(step.state.clock + COMBAT_ACTION_MINUTES, false)
+      combatAttack(step, action.skillId, action.target)
+      break
+    }
+    case 'combat/item': {
+      requireCombatItem(state, action.itemId)
+      step.advanceTo(step.state.clock + COMBAT_ACTION_MINUTES, false)
+      combatItem(step, action.itemId)
+      break
+    }
+    case 'combat/defend': {
+      step.advanceTo(step.state.clock + COMBAT_ACTION_MINUTES, false)
+      combatDefend(step)
+      break
+    }
+    case 'combat/flee': {
+      step.advanceTo(step.state.clock + COMBAT_ACTION_MINUTES, false)
+      combatFlee(step)
+      break
+    }
+    case 'combat/talk': {
+      requireTalkDown(state)
+      step.advanceTo(step.state.clock + COMBAT_ACTION_MINUTES, false)
+      combatTalk(step)
+      break
+    }
+    case 'combat/observe': {
+      step.advanceTo(step.state.clock + COMBAT_ACTION_MINUTES, false)
+      combatObserve(step)
+      break
+    }
+    case 'debug/fight': {
+      if (state.combat) throw new InvalidActionError('Already in a fight.')
+      startCombat(step, [enemyDef(state, action.enemyId)], 'debug')
+      break
+    }
+    case 'debug/give': {
+      addItem(step.state, action.itemId, action.qty)
+      step.log('system', `[debug] Added ${action.qty} x ${action.itemId}.`)
+      break
+    }
+    case 'debug/setHp': {
+      step.state.character.pools.hp = action.hp
+      clampPools(step.state)
+      step.log('system', `[debug] HP set to ${step.state.character.pools.hp}.`)
       break
     }
     case 'talk': {
@@ -318,13 +429,17 @@ class Step implements StepContext {
 
   private setClock(time: number): void {
     // NPCs age in season steps: one tick per season boundary crossed.
+    const previous = this.state.clock
     const seasonLength = minutesPerSeason(this.state.world.calendar)
-    const firstBoundary = (Math.floor(this.state.clock / seasonLength) + 1) * seasonLength
+    const firstBoundary = (Math.floor(previous / seasonLength) + 1) * seasonLength
     for (let b = firstBoundary; b <= time; b += seasonLength) {
       this.state.clock = b
       npcSeasonTick(this)
     }
     this.state.clock = time
+    // Recovery: one step per whole hour boundary crossed.
+    const hours = Math.floor(time / MINUTES_PER_HOUR) - Math.floor(previous / MINUTES_PER_HOUR)
+    if (hours > 0) hourlyRecovery(this, hours)
     const age = ageInYears(this.state)
     const chapter = chapterForAge(age, this.state.world.lifespanYears)
     const from = chapterIndex(this.state.life.chapter)
@@ -339,8 +454,11 @@ class Step implements StepContext {
   }
 
   finish(): StepResult {
-    evaluateTitles(this)
-    revealRoutes(this)
+    if (this.state.life.alive) {
+      evaluateTitles(this)
+      revealRoutes(this)
+      clampPools(this.state)
+    }
     this.state.rng = this.streams.snapshot()
     const result: StepResult = { state: this.state, entries: this.entries }
     if (this.interruptedBy) result.interruptedBy = this.interruptedBy

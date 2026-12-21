@@ -59,6 +59,8 @@ export const RegionSchema = z.object({
   description: z.string(),
   /** Controlling faction, if any. */
   factionId: z.string().nullable(),
+  /** Enemy ids that roam this region. */
+  enemies: z.array(z.string()),
 })
 export type Region = z.infer<typeof RegionSchema>
 

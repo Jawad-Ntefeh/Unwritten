@@ -1,6 +1,16 @@
 import type { Rng } from './rng'
 import { RngStreams } from './rng'
-import type { SkillDef, SkipEventDef, TalentDef, TitleDef, WorldRules, WorldStatDef } from './state'
+import type {
+  EnemyDef,
+  ItemDef,
+  SkillDef,
+  SkipEventDef,
+  TagCombo,
+  TalentDef,
+  TitleDef,
+  WorldRules,
+  WorldStatDef,
+} from './state'
 import type { Calendar } from './time'
 import type {
   Faction,
@@ -51,6 +61,11 @@ export interface GenreTemplate {
   skipEvents: SkipEventDef[]
   travelEvents: TravelEventDef[]
   resources: ResourceDef[]
+  items: ItemDef[]
+  /** Enemies are given to regions by tier, so danger decides what roams where. */
+  enemies: EnemyDef[]
+  combos: TagCombo[]
+  startingItems: { itemId: string; qty: number }[]
   regionNames: string[]
   regionDescriptions: string[]
   regionCount: [number, number]
@@ -120,6 +135,7 @@ export function generateWorld(template: GenreTemplate, seed: string): WorldRules
       name: names.take('region', template.regionNames),
       description: rng.pick(template.regionDescriptions),
       factionId: null,
+      enemies: [],
     })
   }
 
@@ -194,6 +210,19 @@ export function generateWorld(template: GenreTemplate, seed: string): WorldRules
     }
   })
 
+  // Enemies roam regions whose danger suits their tier (never scaled to the player).
+  regions.forEach((region, i) => {
+    const dangers = byRegion[i]!.map((l) => l.danger)
+    const lo = Math.min(...dangers)
+    const hi = Math.max(...dangers)
+    let pool = template.enemies.filter((e) => e.tier <= hi + 1 && e.tier >= lo - 2)
+    if (pool.length === 0) {
+      const lowest = Math.min(...template.enemies.map((e) => e.tier))
+      pool = template.enemies.filter((e) => e.tier === lowest)
+    }
+    region.enemies = pool.map((e) => e.id)
+  })
+
   // Routes: a random tree inside each region, plus an occasional extra path.
   const routes: Route[] = []
   const linked = new Set<string>()
@@ -259,6 +288,10 @@ export function generateWorld(template: GenreTemplate, seed: string): WorldRules
     skipEvents: structuredClone(template.skipEvents),
     travelEvents: structuredClone(template.travelEvents),
     resources: structuredClone(template.resources),
+    items: structuredClone(template.items),
+    enemies: structuredClone(template.enemies),
+    combos: structuredClone(template.combos),
+    startingItems: structuredClone(template.startingItems),
     regions,
     locations,
     routes,

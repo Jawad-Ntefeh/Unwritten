@@ -39,7 +39,14 @@ describe.each(WORLDS.map((w) => [w.id, w] as const))('content: %s', (_id, world)
   })
 
   it('has unique ids', () => {
-    for (const list of [world.skills, world.talents, world.titles, world.worldStats]) {
+    for (const list of [
+      world.skills,
+      world.talents,
+      world.titles,
+      world.worldStats,
+      world.items,
+      world.enemies,
+    ]) {
       const ids = list.map((x) => x.id)
       expect(new Set(ids).size).toBe(ids.length)
     }
@@ -125,5 +132,35 @@ describe.each(WORLDS.map((w) => [w.id, w] as const))('content: %s', (_id, world)
         expect(world.locations.some((l) => l.id === c.locationId)).toBe(true)
     }
     for (const r of world.routes) if (r.condition) check(r.condition)
+  })
+
+  it('combat content references are valid', () => {
+    const items = new Set(world.items.map((i) => i.id))
+    const enemies = new Set(world.enemies.map((e) => e.id))
+    for (const e of world.enemies) for (const d of e.drops) expect(items).toContain(d)
+    for (const s of world.startingItems) expect(items).toContain(s.itemId)
+    const tags = new Set([
+      'blunt',
+      'guard',
+      ...world.skills.flatMap((s) => (s.combat?.kind === 'attack' ? s.combat.tags : [])),
+    ])
+    for (const c of world.combos) {
+      expect(tags).toContain(c.a)
+      expect(tags).toContain(c.b)
+    }
+    for (const r of world.regions) {
+      expect(r.enemies.length).toBeGreaterThan(0)
+      for (const id of r.enemies) expect(enemies).toContain(id)
+    }
+  })
+
+  it('every region with danger has enemies that can appear there', () => {
+    for (const loc of world.locations.filter((l) => l.danger > 0)) {
+      const region = world.regions.find((r) => r.id === loc.regionId)!
+      const pool = region.enemies.filter(
+        (id) => world.enemies.find((e) => e.id === id)!.tier <= loc.danger + 1,
+      )
+      expect(pool.length, `${loc.id} (danger ${loc.danger})`).toBeGreaterThan(0)
+    }
   })
 })

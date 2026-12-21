@@ -1,4 +1,5 @@
 import type { WorldRules } from '../../engine'
+import { FANTASY_COMBOS, FANTASY_ENEMIES, FANTASY_ITEMS } from '../genres/lowFantasy/combat'
 import { FANTASY_SKILLS } from '../genres/lowFantasy/skills'
 import {
   FANTASY_NPC_NAMES,
@@ -42,6 +43,10 @@ export const TEST_WORLD: WorldRules = {
   resources: FANTASY_RESOURCES,
   npcNames: FANTASY_NPC_NAMES,
   allowCompanions: true,
+  items: FANTASY_ITEMS,
+  enemies: FANTASY_ENEMIES,
+  combos: FANTASY_COMBOS,
+  startingItems: [{ itemId: 'minor-draught', qty: 2 }],
   startLocationId: 'ashmere',
   regions: [
     {
@@ -49,12 +54,14 @@ export const TEST_WORLD: WorldRules = {
       name: 'the Vale of Ashmere',
       description: 'Green, quiet farm country.',
       factionId: 'council',
+      enemies: ['giant-rat', 'wolf', 'boar', 'bandit'],
     },
     {
       id: 'hills',
       name: 'the Greyhollow Hills',
       description: 'Stone, heather and wind.',
       factionId: 'wardens',
+      enemies: ['wolf', 'hill-raider', 'bog-wight', 'cave-troll', 'stone-golem'],
     },
   ],
   factions: [

@@ -59,13 +59,29 @@ function MapWindow({ state }: { state: GameState }) {
             })}
       </p>
       <div className={styles.section}>
+        <h3>Explore here</h3>
+        <div className={styles.buttons}>
+          {[4, 8, 24].map((hours) => (
+            <button
+              key={hours}
+              className={styles.button}
+              disabled={busy || !!state.combat}
+              onClick={() => void dispatch({ type: 'explore', hours })}
+            >
+              Explore {hours}h
+            </button>
+          ))}
+        </div>
+        {here.danger > 0 && <p className={styles.note}>Danger here means you may be attacked.</p>}
+      </div>
+      <div className={styles.section}>
         <h3>Roads from here</h3>
         <div className={styles.buttons}>
           {exits.map(({ route, to }) => (
             <button
               key={route.id}
               className={styles.button}
-              disabled={busy}
+              disabled={busy || !!state.combat}
               onClick={() => void dispatch({ type: 'travel', to: to.id })}
             >
               → {to.name} ({route.hours}h, danger {route.danger})

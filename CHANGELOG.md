@@ -1,5 +1,33 @@
 # Changelog
 
+## Phase 4: combat
+
+- Turn-based combat. Each round everyone acts once in Agility order; enemies faster than you
+  strike before your turn. Actions: attack (basic Strike or a combat skill), item, defend,
+  flee, talk and observe. Other actions are locked during a fight.
+- Damage: skill power (+10% per skill level) plus the scaling stat, minus enemy defence, with
+  85-115% variance. Weakness +50%, resistance -50%, critical hits (Luck) for 150%.
+- Skill tags combine: two tags on consecutive turns form a combo for +30% (Flurry, Spellfire,
+  Flame Edge, Ambush, Counterstrike, Counterblow, Radiance). Defending sets the guard tag.
+- Defend halves damage and restores a little Stamina. Flee odds depend on Agility. Thinking
+  foes can be talked down (Presence and social skills); Beast Tongue lets you talk to beasts.
+  Observe shows HP, weaknesses and resistances; Eagle Eye and Truesight make it free.
+- HP, Stamina and Focus pools: skills spend Stamina or Focus; pools recover over time (HP in a
+  day, Stamina and Focus in 8 hours), never during a fight.
+- Lasting injuries from heavy hits (concussion, cracked ribs, broken arm, deep scar, lost eye)
+  lower stats until they heal; scars and lost eyes are permanent. A Mending Salve cures
+  healable ones.
+- Death at 0 HP ends the life (cause and date recorded) unless Iron Will (once per fight) or a
+  Phoenix Feather (used up) saves you.
+- Enemies are bound to regions by tier, never scaled to the player: 10 low-fantasy enemies from
+  Giant Rat (tier 1) to Wyvern (tier 9). Ambushes on dangerous roads; an Explore action
+  (4-hour blocks) can find fights. No random fights in Childhood.
+- Loot: drops roll on the loot rarity table with soft pity; 20 items (consumables and trophy
+  materials). Rarest find tracks items. Each life starts with 2 Minor Healing Draughts.
+- Debug panel: [COMBAT] window, [INVENTORY] with Use buttons, Explore buttons in [MAP],
+  pools and injuries in [STATUS], start-fight / give-item / set-HP tools, and a death notice.
+- Save format 4. Phase 3 saves are reported as outdated.
+
 ## Phase 3: world and navigation
 
 - Geography: regions contain locations (kind, danger 0-10, resources, residents) joined by

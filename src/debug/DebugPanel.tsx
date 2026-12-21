@@ -19,6 +19,7 @@ import { RarityText } from '../ui/system/RarityText'
 import { StatusWindow } from '../ui/system/StatusWindow'
 import { SystemWindow } from '../ui/system/SystemWindow'
 import styles from './DebugPanel.module.css'
+import { CombatWindow, InventoryWindow } from './CombatPanel'
 import { GrowthControls } from './GrowthControls'
 import { WorldPanel } from './WorldPanel'
 import { GENRES } from '../content/genres'
@@ -49,6 +50,7 @@ export function DebugPanel() {
 
   return (
     <div className={styles.overlay} role="dialog" aria-label="Debug panel">
+      {status === 'active' && state?.combat && <CombatWindow state={state} />}
       <SystemWindow
         title="DEBUG"
         actions={
@@ -63,6 +65,7 @@ export function DebugPanel() {
         {status === 'none' && <NewRun />}
         {status === 'active' && state && <ActiveRun state={state} />}
       </SystemWindow>
+      {status === 'active' && state && <InventoryWindow state={state} />}
       {status === 'active' && state && <StatusWindow state={state} />}
       {status === 'active' && state && <WorldPanel state={state} />}
       <SystemWindow title="RARITY LAB">
@@ -181,6 +184,14 @@ function ActiveRun({ state }: { state: GameState }) {
         <dt>Life hash</dt>
         <dd className={styles.mono}>{lifeHash}</dd>
       </dl>
+
+      {!state.life.alive && (
+        <p className={styles.error}>
+          This life has ended: {state.life.causeOfDeath} (
+          {formatDate(state.life.deathTime ?? state.clock, cal)}, age {Math.floor(age)}). Nothing
+          more can be done; abandon it to start again.
+        </p>
+      )}
 
       {lastInterrupt && (
         <p className={styles.interrupt}>Interrupted by fate: {lastInterrupt.title}</p>

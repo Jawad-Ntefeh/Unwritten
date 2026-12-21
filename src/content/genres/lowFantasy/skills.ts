@@ -14,6 +14,7 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: true,
     awakenable: false,
     description: 'The basics of the blade.',
+    combat: { kind: 'attack', tags: ['blade'], power: 6, scaling: 'Agility', stamina: 3, focus: 0 },
     evolutions: [{ atLevel: 5, into: 'flowing-blade', requires: { stat: 'Agility', min: 12 } }],
   },
   {
@@ -25,6 +26,7 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: true,
     awakenable: false,
     description: 'Drawing the world’s power in with each breath.',
+    combat: { kind: 'attack', tags: ['aether'], power: 5, scaling: 'Spirit', stamina: 0, focus: 3 },
     evolutions: [{ atLevel: 5, into: 'aether-weaving', requires: { stat: 'Spirit', min: 11 } }],
   },
   {
@@ -91,6 +93,7 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: true,
     description: 'Pain is only information.',
+    combat: { kind: 'passive', effect: 'lastStand' },
   },
   {
     ...base,
@@ -111,6 +114,7 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: true,
     description: 'You see far and clearly.',
+    combat: { kind: 'passive', effect: 'keenEye' },
   },
   {
     ...base,
@@ -121,6 +125,7 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: true,
     description: 'Your knuckles harden like rock.',
+    combat: { kind: 'attack', tags: ['blunt'], power: 7, scaling: 'Body', stamina: 3, focus: 0 },
   },
   {
     ...base,
@@ -131,6 +136,7 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: true,
     description: 'Heat gathers in your palm.',
+    combat: { kind: 'attack', tags: ['fire'], power: 9, scaling: 'Spirit', stamina: 0, focus: 4 },
     evolutions: [{ atLevel: 5, into: 'cinder-tempest' }],
   },
   {
@@ -142,6 +148,7 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: true,
     description: 'Animals understand you, roughly.',
+    combat: { kind: 'passive', effect: 'beastSpeech' },
   },
   {
     ...base,
@@ -152,6 +159,14 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: true,
     description: 'Step from one shadow into another.',
+    combat: {
+      kind: 'attack',
+      tags: ['shadow', 'swift'],
+      power: 11,
+      scaling: 'Agility',
+      stamina: 5,
+      focus: 0,
+    },
     evolutions: [{ atLevel: 10, into: 'void-walk' }],
   },
   {
@@ -163,6 +178,7 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: true,
     description: 'Illusions thin when you look at them.',
+    combat: { kind: 'passive', effect: 'keenEye' },
   },
   {
     ...base,
@@ -173,6 +189,14 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: true,
     description: 'Your gaze alone can cut.',
+    combat: {
+      kind: 'attack',
+      tags: ['blade', 'holy'],
+      power: 22,
+      scaling: 'Presence',
+      stamina: 5,
+      focus: 0,
+    },
   },
   {
     ...base,
@@ -183,6 +207,14 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: true,
     description: 'You can hear the true names of things.',
+    combat: {
+      kind: 'attack',
+      tags: ['aether', 'holy'],
+      power: 25,
+      scaling: 'Mind',
+      stamina: 0,
+      focus: 10,
+    },
   },
 
   // Evolution targets
@@ -195,6 +227,14 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: false,
     description: 'Your sword moves like water.',
+    combat: {
+      kind: 'attack',
+      tags: ['blade', 'swift'],
+      power: 10,
+      scaling: 'Agility',
+      stamina: 4,
+      focus: 0,
+    },
   },
   {
     ...base,
@@ -205,6 +245,14 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: false,
     description: 'You shape the power you breathe.',
+    combat: {
+      kind: 'attack',
+      tags: ['aether'],
+      power: 10,
+      scaling: 'Spirit',
+      stamina: 0,
+      focus: 5,
+    },
     evolutions: [{ atLevel: 10, into: 'starfall-weave', requires: { stat: 'Mind', min: 14 } }],
   },
   {
@@ -216,6 +264,14 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: false,
     description: 'Threads of light fall at your call.',
+    combat: {
+      kind: 'attack',
+      tags: ['aether', 'holy'],
+      power: 18,
+      scaling: 'Mind',
+      stamina: 0,
+      focus: 8,
+    },
   },
   {
     ...base,
@@ -256,6 +312,14 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: false,
     description: 'A storm of burning ash.',
+    combat: {
+      kind: 'attack',
+      tags: ['fire', 'aether'],
+      power: 16,
+      scaling: 'Spirit',
+      stamina: 0,
+      focus: 7,
+    },
   },
   {
     ...base,
@@ -266,5 +330,13 @@ export const FANTASY_SKILLS: SkillDef[] = [
     learnable: false,
     awakenable: false,
     description: 'You walk where there is no place.',
+    combat: {
+      kind: 'attack',
+      tags: ['shadow', 'aether'],
+      power: 20,
+      scaling: 'Agility',
+      stamina: 6,
+      focus: 0,
+    },
   },
 ]

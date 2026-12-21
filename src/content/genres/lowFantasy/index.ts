@@ -1,6 +1,7 @@
 import type { GenreTemplate } from '../../../engine'
 import { TALENTS } from '../../talents'
 import { TITLES } from '../../titles'
+import { FANTASY_COMBOS, FANTASY_ENEMIES, FANTASY_ITEMS } from './combat'
 import { FANTASY_SKILLS } from './skills'
 import {
   FANTASY_CALENDARS,
@@ -297,4 +298,8 @@ export const LOW_FANTASY: GenreTemplate = {
   hiddenRouteCount: [1, 3],
   npcNames: FANTASY_NPC_NAMES,
   allowCompanions: true,
+  items: FANTASY_ITEMS,
+  enemies: FANTASY_ENEMIES,
+  combos: FANTASY_COMBOS,
+  startingItems: [{ itemId: 'minor-draught', qty: 2 }],
 }
