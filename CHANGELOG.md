@@ -1,5 +1,27 @@
 # Changelog
 
+## Phase 3: world and navigation
+
+- Geography: regions contain locations (kind, danger 0-10, resources, residents) joined by
+  routes with travel hours and danger. Hidden routes stay invisible and unusable until their
+  condition (stat, world stat, skill, title, reputation, chapter, visited place) is met, then
+  announce themselves once with [DISCOVERY].
+- Travel action (daily speed). Road events roll on dangerous routes. Children cannot leave
+  their home region. Visited and known places tracked.
+- NPCs: every resident slot filled at birth, with role minimum ages. NPCs age and may die each
+  season; a replacement takes up the role. Deaths are logged only for people you know or where
+  you are. Talk (Presence and social skills set the odds) changes disposition and faction
+  reputation; NPCs remember up to 12 things and recall you after a year apart.
+- Companions: recruit someone with disposition 60+ once out of childhood (up to 2); they
+  follow you; dismiss sends them home.
+- 3 to 6 factions per world with reputation (-100..100).
+- World generation: `generateWorld(template, seed)` builds regions, a connected route graph,
+  factions, a hidden place and hidden shortcuts from a genre template. First template: low
+  fantasy. The handmade test world now has a fixed map (Ashmere, Kingsford, Greyhollow, ...).
+- Debug panel: choose the handmade or a generated world, plus [MAP], [PEOPLE] and [FACTIONS]
+  windows (travel, talk, recruit, dismiss, reputation +/-10).
+- Save format 3. Phase 2 saves are reported as outdated.
+
 ## Phase 2: character and rarity
 
 - Rarity system: Common 60%, Uncommon 25%, Rare 10.5%, Epic 3.5%, Legendary 0.9%, Mythic 0.1%,

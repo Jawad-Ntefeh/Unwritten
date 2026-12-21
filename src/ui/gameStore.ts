@@ -27,7 +27,11 @@ export interface GameStoreState {
   lastInterrupt: ScheduledEvent | null
 
   init(): Promise<void>
-  startRun(options?: { seed?: string; world?: WorldRules }): Promise<void>
+  /** `world` is a fixed world or a function building one from the run seed. */
+  startRun(options?: {
+    seed?: string
+    world?: WorldRules | ((seed: string) => WorldRules)
+  }): Promise<void>
   dispatch(action: Action): Promise<boolean>
   abandonRun(): Promise<void>
 }
@@ -75,11 +79,10 @@ export function createGameStore(db: UnwrittenDB) {
       }
       set({ busy: true })
       try {
-        const state = createRun({
-          runId: crypto.randomUUID(),
-          seed: options.seed?.trim() || newSeed(),
-          world: options.world ?? TEST_WORLD,
-        })
+        const seed = options.seed?.trim() || newSeed()
+        const world =
+          typeof options.world === 'function' ? options.world(seed) : (options.world ?? TEST_WORLD)
+        const state = createRun({ runId: crypto.randomUUID(), seed, world })
         await saveRun(db, state, [])
         set({
           status: 'active',

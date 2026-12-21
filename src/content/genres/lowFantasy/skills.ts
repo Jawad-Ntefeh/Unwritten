@@ -1,9 +1,9 @@
-import type { SkillDef } from '../../engine'
+import type { SkillDef } from '../../../engine'
 
 const base = { maxLevel: 10, evolutions: [] }
 
-/** Skills of the test world. Evolution targets are neither learnable nor awakenable. */
-export const TEST_SKILLS: SkillDef[] = [
+/** Skills of the low-fantasy genre (also used by the test world). Evolution targets are neither learnable nor awakenable. */
+export const FANTASY_SKILLS: SkillDef[] = [
   // Learnable by practice (Common)
   {
     ...base,

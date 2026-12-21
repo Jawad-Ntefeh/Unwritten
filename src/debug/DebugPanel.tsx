@@ -3,7 +3,9 @@ import {
   ageInYears,
   effectiveStat,
   formatDate,
+  generateWorld,
   hashValue,
+  locationById,
   minutesPerYear,
   replay,
   Rng,
@@ -18,6 +20,9 @@ import { StatusWindow } from '../ui/system/StatusWindow'
 import { SystemWindow } from '../ui/system/SystemWindow'
 import styles from './DebugPanel.module.css'
 import { GrowthControls } from './GrowthControls'
+import { WorldPanel } from './WorldPanel'
+import { GENRES } from '../content/genres'
+import { TEST_WORLD } from '../content/testWorld'
 import { RarityLab } from './RarityLab'
 import { clearHash } from './useHashFlag'
 
@@ -59,6 +64,7 @@ export function DebugPanel() {
         {status === 'active' && state && <ActiveRun state={state} />}
       </SystemWindow>
       {status === 'active' && state && <StatusWindow state={state} />}
+      {status === 'active' && state && <WorldPanel state={state} />}
       <SystemWindow title="RARITY LAB">
         <RarityLab
           key={state?.runId ?? 'none'}
@@ -96,6 +102,11 @@ function NewRun() {
   const startRun = useGame((s) => s.startRun)
   const busy = useGame((s) => s.busy)
   const [seed, setSeed] = useState('')
+  const [worldChoice, setWorldChoice] = useState('test')
+  const start = () => {
+    const genre = GENRES.find((g) => g.id === worldChoice)
+    void startRun({ seed, world: genre ? (s: string) => generateWorld(genre, s) : TEST_WORLD })
+  }
   return (
     <div className={styles.section}>
       <p>No life in progress.</p>
@@ -107,7 +118,18 @@ function NewRun() {
           placeholder="e.g. ashmere-1"
         />
       </label>
-      <button className={styles.button} disabled={busy} onClick={() => void startRun({ seed })}>
+      <label className={styles.field}>
+        World
+        <select value={worldChoice} onChange={(e) => setWorldChoice(e.target.value)}>
+          <option value="test">Handmade test world (fixed map)</option>
+          {GENRES.map((g) => (
+            <option key={g.id} value={g.id}>
+              Generated: {g.genre} (from the seed)
+            </option>
+          ))}
+        </select>
+      </label>
+      <button className={styles.button} disabled={busy} onClick={start}>
         Start test life
       </button>
     </div>
@@ -131,7 +153,11 @@ function ActiveRun({ state }: { state: GameState }) {
         <dt>Seed</dt>
         <dd>{state.seed}</dd>
         <dt>World</dt>
-        <dd>{state.world.name}</dd>
+        <dd>
+          {state.world.name} ({state.world.genre})
+        </dd>
+        <dt>Location</dt>
+        <dd>{locationById(state.world, state.location.current).name}</dd>
         <dt>Date</dt>
         <dd>{formatDate(state.clock, cal)}</dd>
         <dt>Born</dt>

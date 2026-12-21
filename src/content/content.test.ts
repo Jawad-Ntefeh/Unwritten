@@ -1,8 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { RARITIES, rarityIndex, WorldRulesSchema, type WorldRules } from '../engine'
+import {
+  generateWorld,
+  RARITIES,
+  rarityIndex,
+  WorldRulesSchema,
+  type RouteCondition,
+  type WorldRules,
+} from '../engine'
+import { GENRES } from './genres'
 import { TEST_WORLD } from './testWorld'
 
-const WORLDS: WorldRules[] = [TEST_WORLD]
+const WORLDS: WorldRules[] = [
+  TEST_WORLD,
+  ...GENRES.flatMap((g) => ['alpha', 'beta', 'gamma'].map((seed) => generateWorld(g, seed))),
+]
+
+/** Locations reachable from the start using only routes that are always visible. */
+function openlyReachable(world: WorldRules): Set<string> {
+  const seen = new Set([world.startLocationId])
+  const queue = [world.startLocationId]
+  while (queue.length) {
+    const at = queue.shift()!
+    for (const r of world.routes) {
+      if (r.condition) continue
+      const next = r.from === at ? r.to : r.to === at ? r.from : null
+      if (next && !seen.has(next)) {
+        seen.add(next)
+        queue.push(next)
+      }
+    }
+  }
+  return seen
+}
 
 describe.each(WORLDS.map((w) => [w.id, w] as const))('content: %s', (_id, world) => {
   it('matches the world schema', () => {
@@ -49,5 +78,52 @@ describe.each(WORLDS.map((w) => [w.id, w] as const))('content: %s', (_id, world)
         expect(ids.has(id), `${def.id} names world stat ${id}`).toBe(true)
       }
     }
+  })
+
+  it('geography references are valid', () => {
+    const regions = new Set(world.regions.map((r) => r.id))
+    const locations = new Set(world.locations.map((l) => l.id))
+    const factions = new Set(world.factions.map((f) => f.id))
+    const resources = new Set(world.resources.map((r) => r.id))
+    expect(locations.has(world.startLocationId)).toBe(true)
+    expect(world.factions.length).toBeGreaterThanOrEqual(3)
+    expect(world.factions.length).toBeLessThanOrEqual(6)
+    for (const r of world.regions) if (r.factionId) expect(factions.has(r.factionId)).toBe(true)
+    for (const f of world.factions) expect(regions.has(f.homeRegionId)).toBe(true)
+    for (const l of world.locations) {
+      expect(regions.has(l.regionId)).toBe(true)
+      for (const res of l.resources) expect(resources.has(res), `${l.id}: ${res}`).toBe(true)
+      for (const slot of l.residents)
+        if (slot.factionId) expect(factions.has(slot.factionId)).toBe(true)
+    }
+    const routeIds = world.routes.map((r) => r.id)
+    expect(new Set(routeIds).size).toBe(routeIds.length)
+    for (const r of world.routes) {
+      expect(locations.has(r.from) && locations.has(r.to), r.id).toBe(true)
+      expect(r.from).not.toBe(r.to)
+    }
+  })
+
+  it('every location is reachable, and hidden places only by hidden routes', () => {
+    const open = openlyReachable(world)
+    const all = new Set(world.locations.map((l) => l.id))
+    const viaHidden = new Set(
+      world.routes.filter((r) => r.condition).flatMap((r) => [r.from, r.to]),
+    )
+    for (const id of all) expect(open.has(id) || viaHidden.has(id), `${id} unreachable`).toBe(true)
+    expect(open.size).toBeGreaterThanOrEqual(3)
+    expect(world.routes.some((r) => r.condition)).toBe(true)
+  })
+
+  it('hidden route conditions refer to things that exist', () => {
+    const check = (c: RouteCondition) => {
+      if (c.kind === 'reputation')
+        expect(world.factions.some((f) => f.id === c.factionId)).toBe(true)
+      if (c.kind === 'worldStat') expect(world.worldStats.some((w) => w.id === c.id)).toBe(true)
+      if (c.kind === 'title') expect(world.titles.some((t) => t.id === c.titleId)).toBe(true)
+      if (c.kind === 'visited')
+        expect(world.locations.some((l) => l.id === c.locationId)).toBe(true)
+    }
+    for (const r of world.routes) if (r.condition) check(r.condition)
   })
 })

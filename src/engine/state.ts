@@ -2,6 +2,15 @@ import { z } from 'zod'
 import { LIFE_CHAPTERS } from './chapters'
 import { RARITIES, ROLL_CATEGORIES } from './rarity'
 import { STREAM_NAMES } from './rng'
+import {
+  FactionSchema,
+  LocationSchema,
+  NpcSchema,
+  RegionSchema,
+  ResourceDefSchema,
+  RouteSchema,
+  TravelEventDefSchema,
+} from './worldTypes'
 
 /**
  * Game state types. Each type is defined once as a Zod schema, so saves
@@ -9,7 +18,7 @@ import { STREAM_NAMES } from './rng'
  */
 
 /** Bump whenever GameState changes shape. Older saves cannot be continued. */
-export const SAVE_SCHEMA_VERSION = 2
+export const SAVE_SCHEMA_VERSION = 3
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 export const RngStateSchema = z.tuple([uint32, uint32, uint32, uint32])
@@ -142,6 +151,20 @@ export const WorldRulesSchema = z.object({
   talents: z.array(TalentDefSchema).min(1),
   skills: z.array(SkillDefSchema),
   titles: z.array(TitleDefSchema),
+  regions: z.array(RegionSchema).min(1),
+  locations: z.array(LocationSchema).min(1),
+  routes: z.array(RouteSchema),
+  factions: z.array(FactionSchema).min(3).max(6),
+  resources: z.array(ResourceDefSchema),
+  travelEvents: z.array(TravelEventDefSchema),
+  /** Where the player is born. */
+  startLocationId: z.string().min(1),
+  /** Whether NPCs can be recruited as companions in this world. */
+  allowCompanions: z.boolean(),
+  npcNames: z.object({
+    given: z.array(z.string().min(1)).min(1),
+    family: z.array(z.string().min(1)).min(1),
+  }),
 })
 export type WorldRules = z.infer<typeof WorldRulesSchema>
 
@@ -196,6 +219,9 @@ export const LOG_KINDS = [
   'skill',
   'awakening',
   'title',
+  'travel',
+  'discovery',
+  'npc',
   'system',
 ] as const
 export const LogEntrySchema = z.object({
@@ -226,6 +252,21 @@ export const GameStateSchema = z.object({
   rarestFind: z
     .object({ rarity: RaritySchema, label: z.string(), at: z.number().int() })
     .nullable(),
+  location: z.object({
+    current: z.string().min(1),
+    /** Locations the player has been to. */
+    visited: z.array(z.string()),
+    /** Locations the player knows exist (visited or seen on a route from a visited place). */
+    known: z.array(z.string()),
+  }),
+  /** Hidden routes whose condition has been met (announced once). */
+  revealedRoutes: z.array(z.string()),
+  npcs: z.array(NpcSchema),
+  nextNpcId: z.number().int().min(0),
+  /** Reputation per faction id, -100..100. */
+  reputation: z.record(z.string(), z.number().int().min(-100).max(100)),
+  /** NPC ids travelling with the player. */
+  companions: z.array(z.string()),
   /** Pending events, kept sorted by (at, id). */
   scheduled: z.array(ScheduledEventSchema),
   nextEventId: z.number().int().min(0),

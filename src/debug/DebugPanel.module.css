@@ -179,3 +179,33 @@
   color: #6d8f99;
   font-size: 0.75rem;
 }
+
+.lead {
+  margin: 0 0 0.4rem;
+}
+
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.people > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+}
+
+.badge {
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid rgba(111, 224, 138, 0.6);
+  border-radius: 3px;
+  color: #8fffb0;
+  font-size: 0.7rem;
+}
