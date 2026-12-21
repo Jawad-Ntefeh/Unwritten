@@ -1,7 +1,7 @@
 # Unwritten
 
 A browser-based, text-driven isekai roguelite. Pick one of three generated worlds, be reborn,
-live a whole life, and fulfil or break your destiny.
+live a whole life, and fulfill or break your destiny.
 
 Play: https://jawad-ntefeh.github.io/Unwritten/
 
