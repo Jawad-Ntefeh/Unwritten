@@ -1,0 +1,150 @@
+.overlay {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(560px, 100vw);
+  padding: 0.75rem;
+  overflow-y: auto;
+  z-index: 1000;
+  font-size: 0.85rem;
+}
+
+.panel {
+  min-height: 100%;
+}
+
+.section {
+  margin-top: 1rem;
+}
+
+.section h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7fdcef;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+}
+
+.facts dt {
+  color: #7fa9b5;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.4rem;
+  color: #7fa9b5;
+}
+
+.field input {
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  border-radius: 3px;
+  color: #e6fbff;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+}
+
+.button {
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  border-radius: 3px;
+  color: #c9f7ff;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: rgba(0, 229, 255, 0.18);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+.danger {
+  border-color: rgba(255, 80, 80, 0.6);
+  color: #ffb3b3;
+  background: rgba(255, 60, 60, 0.08);
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.log {
+  margin: 0;
+  padding-left: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.logMeta {
+  display: block;
+  font-size: 0.72rem;
+  color: #6d8f99;
+}
+
+.mono {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.pre {
+  max-height: 300px;
+  overflow: auto;
+  font-size: 0.72rem;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 0.5rem;
+}
+
+.error {
+  color: #ff8f8f;
+}
+
+.pass {
+  color: #8fffb0;
+}
+
+.interrupt {
+  margin: 0.75rem 0 0;
+  padding: 0.4rem 0.6rem;
+  border-left: 2px solid #ffd36b;
+  color: #ffe3a3;
+}
+
+.note {
+  color: #6d8f99;
+  font-size: 0.75rem;
+}

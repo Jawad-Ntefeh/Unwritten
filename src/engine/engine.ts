@@ -1,0 +1,228 @@
+import { TIME_LIMITS, type Action } from './actions'
+import { chapterForAge, chapterIndex, LIFE_CHAPTERS, type LifeChapter } from './chapters'
+import { RngStreams } from './rng'
+import {
+  SAVE_SCHEMA_VERSION,
+  type GameState,
+  type LogEntry,
+  type ScheduledEvent,
+  type WorldRules,
+} from './state'
+import {
+  formatDate,
+  formatDuration,
+  MINUTES_PER_DAY,
+  MINUTES_PER_HOUR,
+  minutesPerSeason,
+  minutesPerYear,
+  seasonsPerYear,
+} from './time'
+
+/** Chance that one season of a time skip produces a life event. */
+export const SKIP_EVENT_CHANCE_PER_SEASON = 0.35
+
+export class InvalidActionError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'InvalidActionError'
+  }
+}
+
+export interface StepResult {
+  state: GameState
+  /** Log entries added by this step, oldest first. */
+  entries: LogEntry[]
+  /** Set when a fated event cut a daily action or time skip short. */
+  interruptedBy?: ScheduledEvent
+}
+
+export interface NewRunOptions {
+  runId: string
+  seed: string
+  world: WorldRules
+}
+
+/** Age in years (fractional) at the current clock. */
+export function ageInYears(state: GameState): number {
+  return (state.clock - state.life.birthTime) / minutesPerYear(state.world.calendar)
+}
+
+/** Starts a new life: the player is born at a seeded moment of the world's start year. */
+export function createRun({ runId, seed, world }: NewRunOptions): GameState {
+  const streams = new RngStreams(seed)
+  const birthRng = streams.get('birth')
+  const cal = world.calendar
+  const birthTime =
+    world.startYear * minutesPerYear(cal) +
+    birthRng.int(0, seasonsPerYear(cal) - 1) * minutesPerSeason(cal) +
+    birthRng.int(0, cal.daysPerSeason - 1) * MINUTES_PER_DAY +
+    birthRng.int(0, 23) * MINUTES_PER_HOUR +
+    birthRng.int(0, 59)
+
+  const state: GameState = {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    runId,
+    seed,
+    world: structuredClone(world),
+    rng: {},
+    clock: birthTime,
+    life: { birthTime, chapter: 'Childhood', alive: true },
+    scheduled: [],
+    nextEventId: 0,
+    log: [],
+    nextLogSeq: 0,
+    actionCount: 0,
+  }
+  const step = new Step(state, streams)
+  step.log('birth', `You are born in ${world.name}. ${formatDate(birthTime, cal)}.`)
+  return step.finish().state
+}
+
+/** Applies one action. Pure: the input state is never modified. */
+export function applyAction(state: GameState, action: Action): StepResult {
+  if (!state.life.alive) throw new InvalidActionError('This life has ended.')
+  const step = new Step(structuredClone(state), new RngStreams(state.seed, state.rng))
+  const cal = state.world.calendar
+
+  switch (action.type) {
+    case 'scene': {
+      requireRange('Scene minutes', action.minutes, TIME_LIMITS.scene.min, TIME_LIMITS.scene.max)
+      const target = step.state.clock + action.minutes
+      step.advanceTo(target, false)
+      step.log('scene', `${formatDuration(action.minutes, cal)} pass.`)
+      break
+    }
+    case 'daily': {
+      requireRange('Daily hours', action.hours, TIME_LIMITS.daily.min, TIME_LIMITS.daily.max)
+      const minutes = action.hours * MINUTES_PER_HOUR
+      const interrupt = step.advanceTo(step.state.clock + minutes, true)
+      if (!interrupt) step.log('daily', `${formatDuration(minutes, cal)} pass.`)
+      break
+    }
+    case 'skip': {
+      const maxSeasons = TIME_LIMITS.skipMaxYears * seasonsPerYear(cal)
+      requireRange('Skip seasons', action.seasons, 1, maxSeasons)
+      step.timeSkip(action.seasons)
+      break
+    }
+    case 'debug/scheduleFated': {
+      const at = step.state.clock + action.inDays * MINUTES_PER_DAY
+      step.schedule({ at, kind: 'fated', title: action.title, interrupts: true })
+      step.log('system', `[debug] Fated event "${action.title}" set for ${formatDate(at, cal)}.`)
+      break
+    }
+    default: {
+      const unknown: never = action
+      throw new InvalidActionError(`Unknown action: ${JSON.stringify(unknown)}`)
+    }
+  }
+
+  step.state.actionCount += 1
+  return step.finish()
+}
+
+/** Rebuilds a run from its seed and full action history. */
+export function replay(options: NewRunOptions, actions: readonly Action[]): GameState {
+  let state = createRun(options)
+  for (const action of actions) state = applyAction(state, action).state
+  return state
+}
+
+function requireRange(label: string, value: number, min: number, max: number): void {
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new InvalidActionError(`${label} must be a whole number from ${min} to ${max}.`)
+  }
+}
+
+/** Mutable working copy for one engine step. */
+class Step {
+  readonly entries: LogEntry[] = []
+  interruptedBy: ScheduledEvent | undefined
+
+  readonly state: GameState
+  readonly streams: RngStreams
+
+  constructor(state: GameState, streams: RngStreams) {
+    this.state = state
+    this.streams = streams
+  }
+
+  log(kind: LogEntry['kind'], text: string, at = this.state.clock): void {
+    const entry: LogEntry = { seq: this.state.nextLogSeq++, at, kind, text }
+    this.state.log.push(entry)
+    this.entries.push(entry)
+  }
+
+  schedule(event: Omit<ScheduledEvent, 'id'>): void {
+    this.state.scheduled.push({ ...event, id: this.state.nextEventId++ })
+    this.state.scheduled.sort((a, b) => a.at - b.at || a.id - b.id)
+  }
+
+  /**
+   * Moves the clock forward to `target`, firing scheduled events on the way.
+   * If `interruptible` and an interrupting event fires, stops at its time and
+   * returns it.
+   */
+  advanceTo(target: number, interruptible: boolean): ScheduledEvent | undefined {
+    for (;;) {
+      const next = this.state.scheduled[0]
+      if (!next || next.at > target) break
+      this.state.scheduled.shift()
+      this.setClock(Math.max(this.state.clock, next.at))
+      const prefix = next.kind === 'fated' ? 'Fate stirs' : 'Event'
+      this.log(next.kind === 'fated' ? 'fated' : 'event', `${prefix}: ${next.title}`)
+      if (next.interrupts && interruptible) {
+        this.interruptedBy = next
+        return next
+      }
+    }
+    this.setClock(target)
+    return undefined
+  }
+
+  /** Time skip, one season per step. Each season may roll a life event. */
+  timeSkip(seasons: number): void {
+    const cal = this.state.world.calendar
+    const start = this.state.clock
+    const seasonLength = minutesPerSeason(cal)
+    const rng = this.streams.get('skip')
+    for (let k = 1; k <= seasons; k++) {
+      const interrupt = this.advanceTo(start + k * seasonLength, true)
+      if (interrupt) {
+        this.log(
+          'skip',
+          `The years slow. Skip interrupted after ${formatDuration(this.state.clock - start, cal)}.`,
+        )
+        return
+      }
+      if (rng.chance(SKIP_EVENT_CHANCE_PER_SEASON)) {
+        const chapter = this.state.life.chapter
+        const options = this.state.world.skipEvents
+          .filter((e) => e.weight > 0 && (!e.chapters || e.chapters.includes(chapter)))
+          .map((e) => ({ value: e, weight: e.weight }))
+        if (options.length > 0) this.log('event', rng.weighted(options).text)
+      }
+    }
+    this.log('skip', `${formatDuration(this.state.clock - start, cal)} pass.`)
+  }
+
+  private setClock(time: number): void {
+    this.state.clock = time
+    const age = ageInYears(this.state)
+    const chapter = chapterForAge(age, this.state.world.lifespanYears)
+    const from = chapterIndex(this.state.life.chapter)
+    const to = chapterIndex(chapter)
+    for (let i = from + 1; i <= to; i++) {
+      const reached = LIFE_CHAPTERS[i] as LifeChapter
+      this.log('chapter', `A new chapter of your life begins: ${reached}.`)
+    }
+    this.state.life.chapter = chapter
+  }
+
+  finish(): StepResult {
+    this.state.rng = this.streams.snapshot()
+    const result: StepResult = { state: this.state, entries: this.entries }
+    if (this.interruptedBy) result.interruptedBy = this.interruptedBy
+    return result
+  }
+}
