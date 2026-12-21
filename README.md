@@ -18,4 +18,6 @@ npm run lint     # ESLint
 Deployment is automatic: every push to `main` runs the tests, builds, and publishes to
 GitHub Pages via `.github/workflows/deploy.yml`.
 
+Developer tools: open the site with `#debug` at the end of the URL.
+
 See `CLAUDE.md` for the design rules and build phases.

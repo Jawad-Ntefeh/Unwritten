@@ -68,10 +68,12 @@ and storage names are prefixed with 'unwritten'.
 1 Engine core | 2 Character and rarity | 3 World and navigation | 4 Combat |
 5 Gathering, study, crafting | 6 Destiny | 7 Story AI | 8 Full run loop |
 9 Art AI and System UI | 10 Balance tools
-Current phase: 0 (setup done). Update this line at the end of every phase.
+Current phase: 1 (engine core done). Update this line at the end of every phase.
 
 ## Conventions
 - Content is data-driven: typed objects in src/content.
+- Saves live in src/save (Dexie, one 'current' run record plus action history); src/engine
+  never touches storage. App state is a Zustand store in src/ui/gameStore.ts.
 - Every phase adds unit tests for its engine code.
 - Add a short CHANGELOG.md entry at the end of every phase.
 - Before starting any task, re-read this file.

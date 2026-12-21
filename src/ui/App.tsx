@@ -1,3 +1,7 @@
+import { useEffect } from 'react'
+import { DebugPanel } from '../debug/DebugPanel'
+import { useHashFlag } from '../debug/useHashFlag'
+import { getGameStore } from './gameStore'
 import { HomeScreen } from './HomeScreen'
 
 /**
@@ -5,5 +9,16 @@ import { HomeScreen } from './HomeScreen'
  * return 404 on refresh). If a router is ever needed, use hash routing.
  */
 export function App() {
-  return <HomeScreen />
+  const debugOpen = useHashFlag('#debug')
+
+  useEffect(() => {
+    void getGameStore().getState().init()
+  }, [])
+
+  return (
+    <>
+      <HomeScreen />
+      {debugOpen && <DebugPanel />}
+    </>
+  )
 }

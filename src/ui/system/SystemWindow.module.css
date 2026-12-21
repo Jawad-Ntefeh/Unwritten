@@ -1,0 +1,37 @@
+.window {
+  background: rgba(8, 16, 24, 0.82);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  border-radius: 4px;
+  box-shadow:
+    0 0 12px rgba(0, 229, 255, 0.18),
+    inset 0 0 18px rgba(0, 229, 255, 0.05);
+  backdrop-filter: blur(6px);
+  color: #d8eef4;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid rgba(0, 229, 255, 0.25);
+}
+
+.title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: #9ff3ff;
+  text-shadow: 0 0 6px rgba(0, 229, 255, 0.45);
+}
+
+.actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.body {
+  padding: 0.75rem;
+}
