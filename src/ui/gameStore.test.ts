@@ -51,6 +51,16 @@ describe('game store (ironman)', () => {
     expect(hashValue(rebuilt)).toBe(hashValue(state))
   })
 
+  it('can start in a world built from the run seed', async () => {
+    const store = open(freshName())
+    await store.getState().init()
+    await store.getState().startRun({
+      seed: 'gen-seed',
+      world: (seed) => ({ ...TEST_WORLD, id: `built-from-${seed}` }),
+    })
+    expect(store.getState().state?.world.id).toBe('built-from-gen-seed')
+  })
+
   it('allows only one life at a time', async () => {
     const store = open(freshName())
     await store.getState().init()

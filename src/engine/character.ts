@@ -57,7 +57,7 @@ export function skillXpToNext(level: number): number {
 export interface StepContext {
   readonly state: GameState
   readonly streams: RngStreams
-  log(kind: LogEntry['kind'], text: string): void
+  log(kind: LogEntry['kind'], text: string, at?: number): void
 }
 
 export class RuleError extends Error {

@@ -22,6 +22,20 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('train'), target: z.string().min(1), hours: z.number().int() }),
   /** Daily speed: practise a known skill, or learn a learnable one. */
   z.object({ type: z.literal('practice'), skillId: z.string().min(1), hours: z.number().int() }),
+  /** Daily speed: walk a visible route to a neighbouring location. */
+  z.object({ type: z.literal('travel'), to: z.string().min(1) }),
+  /** Scene speed: talk with someone at your location. */
+  z.object({ type: z.literal('talk'), npcId: z.string().min(1) }),
+  /** Scene speed: ask someone who trusts you to travel with you. */
+  z.object({ type: z.literal('recruit'), npcId: z.string().min(1) }),
+  /** Scene speed: send a companion home. */
+  z.object({ type: z.literal('dismiss'), npcId: z.string().min(1) }),
+  /** Developer tool: change reputation with a faction. */
+  z.object({
+    type: z.literal('debug/reputation'),
+    factionId: z.string().min(1),
+    delta: z.number().int().min(-200).max(200),
+  }),
   /** Developer tool: an extra Awakening roll (uses and updates skill pity). */
   z.object({ type: z.literal('debug/awaken') }),
   /** Developer tool: schedule a fated event that interrupts skips. */

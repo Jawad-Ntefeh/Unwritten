@@ -68,10 +68,12 @@ and storage names are prefixed with 'unwritten'.
 1 Engine core | 2 Character and rarity | 3 World and navigation | 4 Combat |
 5 Gathering, study, crafting | 6 Destiny | 7 Story AI | 8 Full run loop |
 9 Art AI and System UI | 10 Balance tools
-Current phase: 2 (character and rarity done). Update this line at the end of every phase.
+Current phase: 3 (world and navigation done). Update this line at the end of every phase.
 
 ## Conventions
-- Content is data-driven: typed objects in src/content.
+- Content is data-driven: typed objects in src/content. Genre templates live in
+  src/content/genres (registered in genres/index.ts); generateWorld(template, seed) turns one
+  into WorldRules. The handmade test world (src/content/testWorld) has a fixed map for tests.
 - Bump SAVE_SCHEMA_VERSION in src/engine/state.ts whenever GameState changes shape; older saves
   are reported as outdated and can only be abandoned.
 - Engine math stays browser-identical: integers where possible; on fractions use only + - * /

@@ -12,6 +12,19 @@ import {
   trainStat,
   type StepContext,
 } from './character'
+import { arrive, requireTravel, revealRoutes, visit } from './navigation'
+import {
+  dismiss,
+  npcSeasonTick,
+  populateWorld,
+  recruit,
+  RECRUIT_MINUTES,
+  requireCanRecruit,
+  requireCompanion,
+  requireNpcHere,
+  talk,
+  TALK_MINUTES,
+} from './npcs'
 import { RngStreams } from './rng'
 import {
   SAVE_SCHEMA_VERSION,
@@ -83,12 +96,23 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
     character,
     pity: {},
     rarestFind: null,
+    location: { current: world.startLocationId, visited: [], known: [] },
+    revealedRoutes: [],
+    npcs: [],
+    nextNpcId: 0,
+    reputation: Object.fromEntries(world.factions.map((f) => [f.id, f.startingReputation])),
+    companions: [],
     scheduled: [],
     nextEventId: 0,
     log: [],
     nextLogSeq: 0,
     actionCount: 0,
   }
+  if (!world.locations.some((l) => l.id === world.startLocationId)) {
+    throw new RangeError(`Start location ${world.startLocationId} does not exist`)
+  }
+  visit(state, world.startLocationId)
+  populateWorld(state, streams.get('npc'))
   const step = new Step(state, streams)
   step.log('birth', `You are born in ${world.name}. ${formatDate(birthTime, cal)}.`)
   step.log('talent', `[INNATE TALENT] ${talent.name} [${talent.rarity}]. ${talent.description}`)
@@ -150,6 +174,42 @@ function applyActionUnchecked(state: GameState, action: Action): StepResult {
       if (step.state.clock > start) practiceSkill(step, action.skillId, step.state.clock - start)
       break
     }
+    case 'travel': {
+      const exit = requireTravel(state, action.to)
+      step.advanceTo(step.state.clock + exit.route.hours * MINUTES_PER_HOUR, false)
+      arrive(step, exit)
+      break
+    }
+    case 'talk': {
+      requireNpcHere(state, action.npcId)
+      step.advanceTo(step.state.clock + TALK_MINUTES, false)
+      talk(step, action.npcId)
+      break
+    }
+    case 'recruit': {
+      requireCanRecruit(state, action.npcId)
+      step.advanceTo(step.state.clock + RECRUIT_MINUTES, false)
+      recruit(step, action.npcId)
+      break
+    }
+    case 'dismiss': {
+      requireCompanion(state, action.npcId)
+      step.advanceTo(step.state.clock + RECRUIT_MINUTES, false)
+      dismiss(step, action.npcId)
+      break
+    }
+    case 'debug/reputation': {
+      if (!(action.factionId in step.state.reputation)) {
+        throw new InvalidActionError(`Unknown faction: ${action.factionId}`)
+      }
+      const next = (step.state.reputation[action.factionId] ?? 0) + action.delta
+      step.state.reputation[action.factionId] = Math.max(-100, Math.min(100, next))
+      step.log(
+        'system',
+        `[debug] Reputation with ${action.factionId} is now ${step.state.reputation[action.factionId]}.`,
+      )
+      break
+    }
     case 'debug/awaken': {
       step.log('system', '[debug] Extra Awakening roll.')
       awaken(step)
@@ -197,7 +257,7 @@ class Step implements StepContext {
     this.streams = streams
   }
 
-  log(kind: LogEntry['kind'], text: string, at = this.state.clock): void {
+  log(kind: LogEntry['kind'], text: string, at: number = this.state.clock): void {
     const entry: LogEntry = { seq: this.state.nextLogSeq++, at, kind, text }
     this.state.log.push(entry)
     this.entries.push(entry)
@@ -257,6 +317,13 @@ class Step implements StepContext {
   }
 
   private setClock(time: number): void {
+    // NPCs age in season steps: one tick per season boundary crossed.
+    const seasonLength = minutesPerSeason(this.state.world.calendar)
+    const firstBoundary = (Math.floor(this.state.clock / seasonLength) + 1) * seasonLength
+    for (let b = firstBoundary; b <= time; b += seasonLength) {
+      this.state.clock = b
+      npcSeasonTick(this)
+    }
     this.state.clock = time
     const age = ageInYears(this.state)
     const chapter = chapterForAge(age, this.state.world.lifespanYears)
@@ -273,6 +340,7 @@ class Step implements StepContext {
 
   finish(): StepResult {
     evaluateTitles(this)
+    revealRoutes(this)
     this.state.rng = this.streams.snapshot()
     const result: StepResult = { state: this.state, entries: this.entries }
     if (this.interruptedBy) result.interruptedBy = this.interruptedBy
