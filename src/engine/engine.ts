@@ -1,5 +1,17 @@
 import { TIME_LIMITS, type Action } from './actions'
 import { chapterForAge, chapterIndex, LIFE_CHAPTERS, type LifeChapter } from './chapters'
+import {
+  awaken,
+  canPractice,
+  createCharacter,
+  evaluateTitles,
+  noteTalentFind,
+  practiceSkill,
+  resolveTrainTarget,
+  RuleError,
+  trainStat,
+  type StepContext,
+} from './character'
 import { RngStreams } from './rng'
 import {
   SAVE_SCHEMA_VERSION,
@@ -59,6 +71,7 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
     birthRng.int(0, 23) * MINUTES_PER_HOUR +
     birthRng.int(0, 59)
 
+  const { character, talent } = createCharacter(world, streams)
   const state: GameState = {
     schemaVersion: SAVE_SCHEMA_VERSION,
     runId,
@@ -67,6 +80,9 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
     rng: {},
     clock: birthTime,
     life: { birthTime, chapter: 'Childhood', alive: true },
+    character,
+    pity: {},
+    rarestFind: null,
     scheduled: [],
     nextEventId: 0,
     log: [],
@@ -75,12 +91,23 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
   }
   const step = new Step(state, streams)
   step.log('birth', `You are born in ${world.name}. ${formatDate(birthTime, cal)}.`)
+  step.log('talent', `[INNATE TALENT] ${talent.name} [${talent.rarity}]. ${talent.description}`)
+  noteTalentFind(step, talent)
   return step.finish().state
 }
 
 /** Applies one action. Pure: the input state is never modified. */
 export function applyAction(state: GameState, action: Action): StepResult {
   if (!state.life.alive) throw new InvalidActionError('This life has ended.')
+  try {
+    return applyActionUnchecked(state, action)
+  } catch (err) {
+    if (err instanceof RuleError) throw new InvalidActionError(err.message)
+    throw err
+  }
+}
+
+function applyActionUnchecked(state: GameState, action: Action): StepResult {
   const step = new Step(structuredClone(state), new RngStreams(state.seed, state.rng))
   const cal = state.world.calendar
 
@@ -103,6 +130,29 @@ export function applyAction(state: GameState, action: Action): StepResult {
       const maxSeasons = TIME_LIMITS.skipMaxYears * seasonsPerYear(cal)
       requireRange('Skip seasons', action.seasons, 1, maxSeasons)
       step.timeSkip(action.seasons)
+      break
+    }
+    case 'train': {
+      requireRange('Training hours', action.hours, TIME_LIMITS.daily.min, TIME_LIMITS.daily.max)
+      const target = resolveTrainTarget(state.world, action.target)
+      const start = step.state.clock
+      step.advanceTo(start + action.hours * MINUTES_PER_HOUR, true)
+      if (step.state.clock > start) trainStat(step, target, step.state.clock - start)
+      break
+    }
+    case 'practice': {
+      requireRange('Practice hours', action.hours, TIME_LIMITS.daily.min, TIME_LIMITS.daily.max)
+      if (!canPractice(state, action.skillId)) {
+        throw new InvalidActionError(`You cannot practise "${action.skillId}".`)
+      }
+      const start = step.state.clock
+      step.advanceTo(start + action.hours * MINUTES_PER_HOUR, true)
+      if (step.state.clock > start) practiceSkill(step, action.skillId, step.state.clock - start)
+      break
+    }
+    case 'debug/awaken': {
+      step.log('system', '[debug] Extra Awakening roll.')
+      awaken(step)
       break
     }
     case 'debug/scheduleFated': {
@@ -135,7 +185,7 @@ function requireRange(label: string, value: number, min: number, max: number): v
 }
 
 /** Mutable working copy for one engine step. */
-class Step {
+class Step implements StepContext {
   readonly entries: LogEntry[] = []
   interruptedBy: ScheduledEvent | undefined
 
@@ -214,12 +264,15 @@ class Step {
     const to = chapterIndex(chapter)
     for (let i = from + 1; i <= to; i++) {
       const reached = LIFE_CHAPTERS[i] as LifeChapter
+      this.state.life.chapter = reached
       this.log('chapter', `A new chapter of your life begins: ${reached}.`)
+      if (reached === 'Youth' && !this.state.character.awakened) awaken(this)
     }
     this.state.life.chapter = chapter
   }
 
   finish(): StepResult {
+    evaluateTitles(this)
     this.state.rng = this.streams.snapshot()
     const result: StepResult = { state: this.state, entries: this.entries }
     if (this.interruptedBy) result.interruptedBy = this.interruptedBy

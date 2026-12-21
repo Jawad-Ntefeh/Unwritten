@@ -72,6 +72,23 @@ describe('game store (ironman)', () => {
     expect(store.getState().error).toBeTruthy()
   })
 
+  it('an outdated save can only be abandoned', async () => {
+    const name = freshName()
+    const store = open(name)
+    await store.getState().init()
+    await store.getState().startRun({ seed: 'old' })
+    const db = new UnwrittenDB(name)
+    dbs.push(db)
+    await db.runs.update('current', { 'state.schemaVersion': 1 } as never)
+    const reopened = open(name)
+    await reopened.getState().init()
+    expect(reopened.getState().status).toBe('outdated')
+    await reopened.getState().startRun({ seed: 'new' })
+    expect(reopened.getState().status).toBe('outdated')
+    await reopened.getState().abandonRun()
+    expect(reopened.getState().status).toBe('none')
+  })
+
   it('abandoning clears the saved life', async () => {
     const name = freshName()
     const store = open(name)

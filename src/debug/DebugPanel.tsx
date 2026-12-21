@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   ageInYears,
+  effectiveStat,
   formatDate,
   hashValue,
   minutesPerYear,
@@ -12,8 +13,12 @@ import {
   type GameState,
 } from '../engine'
 import { useGame } from '../ui/gameStore'
+import { RarityText } from '../ui/system/RarityText'
+import { StatusWindow } from '../ui/system/StatusWindow'
 import { SystemWindow } from '../ui/system/SystemWindow'
 import styles from './DebugPanel.module.css'
+import { GrowthControls } from './GrowthControls'
+import { RarityLab } from './RarityLab'
 import { clearHash } from './useHashFlag'
 
 function timeButtons(seasonsInYear: number): { label: string; action: Action }[] {
@@ -41,7 +46,6 @@ export function DebugPanel() {
     <div className={styles.overlay} role="dialog" aria-label="Debug panel">
       <SystemWindow
         title="DEBUG"
-        className={styles.panel}
         actions={
           <button className={styles.button} onClick={clearHash}>
             Close
@@ -50,10 +54,40 @@ export function DebugPanel() {
       >
         {error && <p className={styles.error}>{error}</p>}
         {status === 'loading' && <p>Loading save…</p>}
-        {status === 'error' && <p>The save could not be loaded.</p>}
+        {(status === 'error' || status === 'outdated') && <BrokenSave status={status} />}
         {status === 'none' && <NewRun />}
         {status === 'active' && state && <ActiveRun state={state} />}
       </SystemWindow>
+      {status === 'active' && state && <StatusWindow state={state} />}
+      <SystemWindow title="RARITY LAB">
+        <RarityLab
+          key={state?.runId ?? 'none'}
+          defaultLuck={state ? effectiveStat(state, 'Luck') : 10}
+        />
+      </SystemWindow>
+    </div>
+  )
+}
+
+function BrokenSave({ status }: { status: 'error' | 'outdated' }) {
+  const abandonRun = useGame((s) => s.abandonRun)
+  const busy = useGame((s) => s.busy)
+  return (
+    <div className={styles.section}>
+      <p>
+        {status === 'outdated'
+          ? 'This life was saved by an older version of the game and cannot continue.'
+          : 'The save could not be loaded.'}
+      </p>
+      <button
+        className={`${styles.button} ${styles.danger}`}
+        disabled={busy}
+        onClick={() => {
+          if (window.confirm('Abandon this life? It is deleted for good.')) void abandonRun()
+        }}
+      >
+        Abandon life
+      </button>
     </div>
   )
 }
@@ -108,6 +142,14 @@ function ActiveRun({ state }: { state: GameState }) {
         </dd>
         <dt>Chapter</dt>
         <dd>{state.life.chapter}</dd>
+        <dt>Rarest find</dt>
+        <dd>
+          {state.rarestFind ? (
+            <RarityText rarity={state.rarestFind.rarity}>{state.rarestFind.label}</RarityText>
+          ) : (
+            'none'
+          )}
+        </dd>
         <dt>Actions</dt>
         <dd>{state.actionCount}</dd>
         <dt>Life hash</dt>
@@ -134,6 +176,7 @@ function ActiveRun({ state }: { state: GameState }) {
         </div>
       </div>
 
+      <GrowthControls state={state} />
       <FateControls />
 
       <div className={styles.section}>

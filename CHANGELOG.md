@@ -1,5 +1,24 @@
 # Changelog
 
+## Phase 2: character and rarity
+
+- Rarity system: Common 60%, Uncommon 25%, Rare 10.5%, Epic 3.5%, Legendary 0.9%, Mythic 0.1%,
+  Unwritten 0% (only with a granted weight). Exact integer odds out of 100,000.
+- Soft pity per roll category (talent, skill, loot, material, craft, event): ramps after a dry
+  streak, caps well below a guarantee. Luck nudges Uncommon+ odds by 1.5% per point (-15%..+30%).
+  Floors and ceilings fold odds into the boundary tier (for knowledge and material caps later).
+- Character: core stats (3d5 at birth), age-scaled Body and Agility, derived HP, Stamina and
+  Focus, world stats (test world: Aether), Innate Talent rolled on the rarity table at birth.
+- Growth: `train` and `practice` daily actions; chapter growth rates and talent/title
+  multipliers; rising costs; rarer skills learn slower.
+- Skills with levels and hidden-requirement evolutions at milestones; Awakening (a skill rarity
+  roll) when Youth begins; titles with small passives; rarest find tracked for the Book of Lives.
+- Content: genre-neutral talents (Common to Mythic) and titles, test-world skills, content
+  integrity tests.
+- UI: rarity colours (Unwritten glitch effect), [STATUS] window; debug panel gains growth
+  controls, an extra Awakening roll, and a rarity lab with 100,000-roll simulations.
+- Save format 2. Phase 1 saves are reported as outdated and can be abandoned.
+
 ## Phase 1: engine core
 
 - Seeded PRNG (sfc32, seeded by cyrb128) with named streams (`birth`, `skip`, `combat`, `loot`,

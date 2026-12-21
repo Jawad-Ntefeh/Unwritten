@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { LIFE_CHAPTERS } from './chapters'
+import { RARITIES, ROLL_CATEGORIES } from './rarity'
 import { STREAM_NAMES } from './rng'
 
 /**
@@ -7,13 +8,107 @@ import { STREAM_NAMES } from './rng'
  * loaded from IndexedDB are validated against exactly what the engine uses.
  */
 
-export const SAVE_SCHEMA_VERSION = 1
+/** Bump whenever GameState changes shape. Older saves cannot be continued. */
+export const SAVE_SCHEMA_VERSION = 2
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 export const RngStateSchema = z.tuple([uint32, uint32, uint32, uint32])
 export const RngStatesSchema = z.partialRecord(z.enum(STREAM_NAMES), RngStateSchema)
 
 export const LifeChapterSchema = z.enum(LIFE_CHAPTERS)
+export const RaritySchema = z.enum(RARITIES)
+
+export const CORE_STATS = ['Body', 'Agility', 'Mind', 'Spirit', 'Presence', 'Luck'] as const
+export type CoreStat = (typeof CORE_STATS)[number]
+export const CoreStatSchema = z.enum(CORE_STATS)
+
+export const SKILL_CATEGORIES = [
+  'combat',
+  'arcane',
+  'craft',
+  'gathering',
+  'social',
+  'knowledge',
+  'survival',
+] as const
+export type SkillCategory = (typeof SKILL_CATEGORIES)[number]
+export const SkillCategorySchema = z.enum(SKILL_CATEGORIES)
+
+/** Passive effects from talents and titles. */
+export const ModifiersSchema = z.object({
+  /** Flat bonus to core stats. */
+  stats: z.partialRecord(CoreStatSchema, z.number().int()).optional(),
+  /** Multiplier on stat training gains, e.g. 1.25. */
+  statGrowth: z.partialRecord(CoreStatSchema, z.number().min(0)).optional(),
+  /** Multiplier on skill practice gains per category. */
+  skillGrowth: z.partialRecord(SkillCategorySchema, z.number().min(0)).optional(),
+  /** Flat bonus to world stats, by world stat id. */
+  worldStats: z.record(z.string(), z.number().int()).optional(),
+})
+export type Modifiers = z.infer<typeof ModifiersSchema>
+
+export const WorldStatDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string(),
+  /** Inclusive range of the value rolled at birth. */
+  start: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+})
+export type WorldStatDef = z.infer<typeof WorldStatDefSchema>
+
+export const TalentDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  rarity: RaritySchema,
+  description: z.string(),
+  modifiers: ModifiersSchema,
+})
+export type TalentDef = z.infer<typeof TalentDefSchema>
+
+export const SkillDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  category: SkillCategorySchema,
+  rarity: RaritySchema,
+  description: z.string(),
+  /** Can be learned from nothing by practising. */
+  learnable: z.boolean(),
+  /** Can be granted by an Awakening roll. */
+  awakenable: z.boolean(),
+  maxLevel: z.number().int().min(1).max(20),
+  /** Evolutions at level milestones. Requirements are hidden from the player. */
+  evolutions: z.array(
+    z.object({
+      atLevel: z.number().int().min(1),
+      into: z.string().min(1),
+      requires: z.object({ stat: CoreStatSchema, min: z.number().int() }).optional(),
+    }),
+  ),
+})
+export type SkillDef = z.infer<typeof SkillDefSchema>
+
+export const TitleConditionSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('skillLevel'),
+    level: z.number().int(),
+    category: SkillCategorySchema.optional(),
+  }),
+  z.object({ kind: z.literal('chapter'), chapter: LifeChapterSchema }),
+  z.object({ kind: z.literal('statTrained'), stat: CoreStatSchema, points: z.number().int() }),
+  z.object({ kind: z.literal('skillRarity'), rarity: RaritySchema }),
+  z.object({ kind: z.literal('skillCount'), count: z.number().int() }),
+])
+export type TitleCondition = z.infer<typeof TitleConditionSchema>
+
+export const TitleDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  rarity: RaritySchema,
+  description: z.string(),
+  condition: TitleConditionSchema,
+  modifiers: ModifiersSchema,
+})
+export type TitleDef = z.infer<typeof TitleDefSchema>
 
 export const CalendarSchema = z.object({
   daysPerSeason: z.number().int().min(1).max(365),
@@ -42,6 +137,11 @@ export const WorldRulesSchema = z.object({
   lifespanYears: z.number().min(10).max(2000),
   /** Event table rolled once per season during time skips. */
   skipEvents: z.array(SkipEventDefSchema),
+  /** 1 to 3 genre stats, e.g. Aether in a fantasy world. */
+  worldStats: z.array(WorldStatDefSchema).min(1).max(3),
+  talents: z.array(TalentDefSchema).min(1),
+  skills: z.array(SkillDefSchema),
+  titles: z.array(TitleDefSchema),
 })
 export type WorldRules = z.infer<typeof WorldRulesSchema>
 
@@ -55,6 +155,34 @@ export const ScheduledEventSchema = z.object({
 })
 export type ScheduledEvent = z.infer<typeof ScheduledEventSchema>
 
+export const StatProgressSchema = z.object({
+  /** Rolled at birth. */
+  base: z.number().int().min(0),
+  /** Points gained by training. */
+  trained: z.number().int().min(0),
+  /** Progress toward the next trained point. */
+  xp: z.number().int().min(0),
+})
+export type StatProgress = z.infer<typeof StatProgressSchema>
+
+export const SkillStateSchema = z.object({
+  defId: z.string().min(1),
+  level: z.number().int().min(1),
+  xp: z.number().int().min(0),
+  acquiredAt: z.number().int(),
+})
+export type SkillState = z.infer<typeof SkillStateSchema>
+
+export const CharacterSchema = z.object({
+  stats: z.record(CoreStatSchema, StatProgressSchema),
+  worldStats: z.record(z.string(), StatProgressSchema),
+  talentId: z.string().min(1),
+  skills: z.array(SkillStateSchema),
+  titles: z.array(z.object({ defId: z.string().min(1), acquiredAt: z.number().int() })),
+  awakened: z.boolean(),
+})
+export type Character = z.infer<typeof CharacterSchema>
+
 export const LOG_KINDS = [
   'birth',
   'scene',
@@ -63,6 +191,11 @@ export const LOG_KINDS = [
   'event',
   'fated',
   'chapter',
+  'talent',
+  'train',
+  'skill',
+  'awakening',
+  'title',
   'system',
 ] as const
 export const LogEntrySchema = z.object({
@@ -86,6 +219,13 @@ export const GameStateSchema = z.object({
     chapter: LifeChapterSchema,
     alive: z.boolean(),
   }),
+  character: CharacterSchema,
+  /** Soft pity counters: rolls in a row below Epic, per roll category. */
+  pity: z.partialRecord(z.enum(ROLL_CATEGORIES), z.number().int().min(0)),
+  /** Rarest thing found this life (for the Book of Lives). */
+  rarestFind: z
+    .object({ rarity: RaritySchema, label: z.string(), at: z.number().int() })
+    .nullable(),
   /** Pending events, kept sorted by (at, id). */
   scheduled: z.array(ScheduledEventSchema),
   nextEventId: z.number().int().min(0),
@@ -95,7 +235,23 @@ export const GameStateSchema = z.object({
 })
 export type GameState = z.infer<typeof GameStateSchema>
 
-/** Validates unknown data (e.g. a loaded save). Throws a ZodError if invalid. */
+export class OutdatedSaveError extends Error {
+  readonly version: unknown
+  constructor(version: unknown) {
+    super(`This life was saved by an older version of the game (save format ${String(version)}).`)
+    this.name = 'OutdatedSaveError'
+    this.version = version
+  }
+}
+
+/**
+ * Validates unknown data (e.g. a loaded save). Throws OutdatedSaveError for
+ * saves from an older format, or a ZodError if invalid.
+ */
 export function parseGameState(data: unknown): GameState {
+  const version = (data as { schemaVersion?: unknown } | null)?.schemaVersion
+  if (typeof version === 'number' && version < SAVE_SCHEMA_VERSION) {
+    throw new OutdatedSaveError(version)
+  }
   return GameStateSchema.parse(data)
 }

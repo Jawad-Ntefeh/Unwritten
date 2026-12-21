@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { TEST_WORLD } from '../content/testWorld'
-import { applyAction, createRun, type Action } from '../engine'
+import { applyAction, createRun, OutdatedSaveError, type Action } from '../engine'
 import { UnwrittenDB } from './db'
 import { CorruptSaveError, deleteRun, loadRun, saveRun } from './runStore'
 
@@ -55,6 +55,14 @@ describe('run storage', () => {
     await expect(loadRun(db)).rejects.toBeInstanceOf(CorruptSaveError)
     await db.runs.update('current', { 'state.clock': -5 })
     await expect(loadRun(db)).rejects.toBeInstanceOf(CorruptSaveError)
+  })
+
+  it('reports saves from an older format as outdated, not corrupt', async () => {
+    const db = freshDb()
+    const state = createRun({ runId: 'r', seed: 's', world: TEST_WORLD })
+    await saveRun(db, state, [])
+    await db.runs.update('current', { 'state.schemaVersion': 1 } as never)
+    await expect(loadRun(db)).rejects.toBeInstanceOf(OutdatedSaveError)
   })
 
   it('deletes the life in progress', async () => {
