@@ -1,0 +1,192 @@
+/* Shared controls for System windows: buttons, fields, lists and notes. */
+
+.button {
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  border-radius: 3px;
+  color: #c9f7ff;
+  padding: 0.4rem 0.7rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.button:hover:not(:disabled) {
+  background: rgba(0, 229, 255, 0.18);
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.25);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.primary {
+  background: rgba(0, 229, 255, 0.2);
+  border-color: rgba(0, 229, 255, 0.8);
+  color: #eafdff;
+  font-weight: 600;
+}
+
+.danger {
+  border-color: rgba(255, 80, 80, 0.6);
+  color: #ffb3b3;
+  background: rgba(255, 60, 60, 0.08);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.4rem;
+  color: #7fa9b5;
+  font-size: 0.8rem;
+}
+
+.field input,
+.field select {
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  border-radius: 3px;
+  color: #e6fbff;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+  color: #b8dce6;
+  font-size: 0.85rem;
+}
+
+.section {
+  margin-top: 0.9rem;
+}
+
+.section:first-child {
+  margin-top: 0;
+}
+
+.heading {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7fdcef;
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.note {
+  color: #7d9ea8;
+  font-size: 0.78rem;
+}
+
+.lead {
+  margin: 0 0 0.5rem;
+}
+
+.error {
+  color: #ff8f8f;
+}
+
+.pass {
+  color: #8fffb0;
+}
+
+.callout {
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-left: 2px solid #ffd36b;
+  background: rgba(255, 211, 107, 0.06);
+  color: #ffe9b8;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  border-radius: 2px;
+  font-size: 0.7rem;
+  color: #9ff3ff;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(0, 229, 255, 0.2);
+}
+
+.tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #7fa9b5;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tabActive {
+  color: #e6fbff;
+  border-bottom-color: #00e5ff;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.facts dt {
+  color: #7fa9b5;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

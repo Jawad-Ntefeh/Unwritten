@@ -4,6 +4,7 @@ import {
   effectiveStat,
   effectiveWorldStat,
   injuryDef,
+  originDef,
   PHYSICAL_STATS,
   skillDef,
   skillXpToNext,
@@ -23,6 +24,7 @@ import { SystemWindow } from './SystemWindow'
 export function StatusWindow({ state }: { state: GameState }) {
   const { world, character } = state
   const talent = talentDef(world, character.talentId)
+  const origin = originDef(world, character.originId)
   const derived = derivedStats(state)
 
   return (
@@ -32,6 +34,11 @@ export function StatusWindow({ state }: { state: GameState }) {
         <RarityText rarity={talent.rarity}>{talent.name}</RarityText>{' '}
         <span className={styles.dim}>[{talent.rarity}]</span>
         <span className={styles.desc}>{talent.description}</span>
+      </p>
+      <p className={styles.talent}>
+        <span className={styles.label}>Born as</span>
+        {origin.name}
+        <span className={styles.desc}>{origin.description}</span>
       </p>
 
       <div className={styles.grid}>

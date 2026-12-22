@@ -110,3 +110,32 @@ describe('game store (ironman)', () => {
     expect(reopened.getState().status).toBe('none')
   })
 })
+
+describe('closing a life', () => {
+  it('writes the Book of Lives and frees the slot for a new life', async () => {
+    const store = open(freshName())
+    await store.getState().init()
+    await store.getState().startRun({ seed: 'close' })
+    const ending = { title: 'T', text: 'E', epitaph: 'P', source: 'templated' as const }
+    expect(await store.getState().closeLife(ending)).toBe(false) // still alive
+    // End the life by fighting something that always wins.
+    const s = store.getState().state!
+    s.world.enemies.push({
+      ...s.world.enemies[0]!,
+      id: 'reaper',
+      name: 'Reaper',
+      attack: 500,
+      agility: 99,
+    })
+    await store.getState().dispatch({ type: 'debug/fight', enemyId: 'reaper' })
+    while (store.getState().state!.life.alive) {
+      await store.getState().dispatch({ type: 'combat/defend' })
+    }
+    expect(await store.getState().closeLife(ending)).toBe(true)
+    expect(store.getState()).toMatchObject({ status: 'none', state: null })
+    expect(store.getState().book).toHaveLength(1)
+    expect(store.getState().book[0]!.ending.title).toBe('T')
+    await store.getState().startRun({ seed: 'next' })
+    expect(store.getState().status).toBe('active')
+  })
+})

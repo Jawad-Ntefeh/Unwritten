@@ -1,3 +1,4 @@
+import { FANTASY_ORIGINS } from './origins'
 import type { GenreTemplate } from '../../../engine'
 import { TALENTS } from '../../talents'
 import { TITLES } from '../../titles'
@@ -36,6 +37,7 @@ export const LOW_FANTASY: GenreTemplate = {
   lifespanYears: [70, 90],
   worldStats: FANTASY_WORLD_STATS,
   talents: TALENTS,
+  origins: FANTASY_ORIGINS,
   skills: FANTASY_SKILLS,
   titles: TITLES,
   skipEvents: FANTASY_SKIP_EVENTS,

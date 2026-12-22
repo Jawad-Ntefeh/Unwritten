@@ -1,5 +1,32 @@
 # Changelog
 
+## Phase 8: full run loop
+
+- Title screen: continue the life in progress, begin a new one, read the Book of Lives, or set
+  up the Story AI. An outdated or broken save can be abandoned from here.
+- World choice: three generated worlds, each showing its genre, regions, factions, birthplace,
+  starting year and the origin you will be born to. Choosing one starts the life at birth;
+  there is no going back.
+- Origins: every life is born to someone (8 low-fantasy origins, from farmer's child to minor
+  noble), rolled by weight on its own RNG stream. Each gives a small nudge (growth, a stat
+  point or a keepsake) and is shown on [STATUS].
+- Old age: from nine tenths of the world's lifespan, each season carries a growing chance of
+  dying in your sleep, rolled on its own RNG stream, until death is certain. Every life now
+  ends. A time skip stops at the moment of death.
+- Game screen: [STORY] feed (the life log with the Story AI's passages woven in after the
+  moments they tell), [STATUS], and [ACTIONS] with tabs: Time, Place (explore, roads,
+  people), Grow (train, practise), Craft (study, gather, craft, gear), Items, Journal
+  (destiny page and fate choices) and People (factions and everyone you know). A fight
+  replaces the actions with [COMBAT]. Three columns on desktop; one pane at a time with a
+  bottom bar on phones. No hidden numbers are shown (feelings and standing are words).
+- End of a life: [LIFE'S END] shows the forged ending (or the templated one, or waits for the
+  Story AI with a "use the plain ending" option) and the facts of the life. Closing the book
+  writes the Book of Lives entry and clears the save and its story in one transaction.
+- Book of Lives: read-only memorial of every closed life (world, origin, talent, dates, age
+  and cause of death, destiny, threads found and how they ended, rarest find, titles, ending
+  and epitaph). Nothing carries into the next life. Portraits come with the Art AI.
+- Save format 7 (origins). Older saves are reported as outdated.
+
 ## Phase 7: Story AI
 
 - Story AI slot (src/ai): one adapter interface, `generateText(request)` with a Zod schema for

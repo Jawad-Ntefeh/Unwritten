@@ -18,7 +18,7 @@ import {
  */
 
 /** Bump whenever GameState changes shape. Older saves cannot be continued. */
-export const SAVE_SCHEMA_VERSION = 6
+export const SAVE_SCHEMA_VERSION = 7
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 export const RngStateSchema = z.tuple([uint32, uint32, uint32, uint32])
@@ -90,6 +90,18 @@ export const SkillCombatSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('passive'), effect: z.enum(COMBAT_PASSIVES) }),
 ])
 export type SkillCombat = z.infer<typeof SkillCombatSchema>
+
+/** Where and to whom the player is born. Rolled at birth; shown when picking a world. */
+export const OriginDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string(),
+  weight: z.number().min(0),
+  modifiers: ModifiersSchema,
+  /** Extra items at birth. */
+  startingItems: z.array(z.object({ itemId: z.string().min(1), qty: z.number().int().min(1) })),
+})
+export type OriginDef = z.infer<typeof OriginDefSchema>
 
 export const SkillDefSchema = z.object({
   id: z.string().min(1),
@@ -317,6 +329,7 @@ export const WorldRulesSchema = z.object({
   /** 1 to 3 genre stats, e.g. Aether in a fantasy world. */
   worldStats: z.array(WorldStatDefSchema).min(1).max(3),
   talents: z.array(TalentDefSchema).min(1),
+  origins: z.array(OriginDefSchema).min(1),
   skills: z.array(SkillDefSchema),
   titles: z.array(TitleDefSchema),
   regions: z.array(RegionSchema).min(1),
@@ -383,6 +396,7 @@ export const CharacterSchema = z.object({
   stats: z.record(CoreStatSchema, StatProgressSchema),
   worldStats: z.record(z.string(), StatProgressSchema),
   talentId: z.string().min(1),
+  originId: z.string().min(1),
   skills: z.array(SkillStateSchema),
   titles: z.array(z.object({ defId: z.string().min(1), acquiredAt: z.number().int() })),
   awakened: z.boolean(),

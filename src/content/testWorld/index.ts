@@ -1,3 +1,4 @@
+import { FANTASY_ORIGINS } from '../genres/lowFantasy/origins'
 import type { WorldRules } from '../../engine'
 import {
   FANTASY_OMENS,
@@ -47,6 +48,7 @@ export const TEST_WORLD: WorldRules = {
   lifespanYears: 80,
   worldStats: FANTASY_WORLD_STATS,
   talents: TALENTS,
+  origins: FANTASY_ORIGINS,
   skills: FANTASY_SKILLS,
   titles: TITLES,
   skipEvents: FANTASY_SKIP_EVENTS,

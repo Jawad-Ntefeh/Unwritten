@@ -142,6 +142,8 @@ describe.each(WORLDS.map((w) => [w.id, w] as const))('content: %s', (_id, world)
     const enemies = new Set(world.enemies.map((e) => e.id))
     for (const e of world.enemies) for (const d of e.drops) expect(items).toContain(d)
     for (const s of world.startingItems) expect(items).toContain(s.itemId)
+    for (const o of world.origins)
+      for (const s of o.startingItems) expect(items).toContain(s.itemId)
     const tags = new Set([
       'blunt',
       'guard',

@@ -1,0 +1,91 @@
+import { useState } from 'react'
+import { aiEnabled, templatedEnding } from '../../ai'
+import { lifeRecord, type GameState } from '../../engine'
+import { useGame } from '../gameStore'
+import { useStory } from '../storyStore'
+import { SystemWindow } from '../system/SystemWindow'
+import c from '../system/controls.module.css'
+import { LifeFacts } from './BookScreen'
+import styles from './Screens.module.css'
+
+/**
+ * The end of a life. With the Story AI on, waits for the forged ending (the
+ * player can take the plain one instead); then the life goes into the Book.
+ */
+export function EndingScreen({ state, onClosed }: { state: GameState; onClosed: () => void }) {
+  const settings = useStory((s) => s.settings)
+  const storyRun = useStory((s) => s.runId)
+  const forged = useStory((s) => s.ending)
+  const status = useStory((s) => s.status)
+  const storyError = useStory((s) => s.error)
+  const retry = useStory((s) => s.retry)
+  const closeLife = useGame((s) => s.closeLife)
+  const busy = useGame((s) => s.busy)
+  const error = useGame((s) => s.error)
+  const [plain, setPlain] = useState(false)
+
+  const aiEnding = storyRun === state.runId ? forged : null
+  const waiting = aiEnabled(settings) && !aiEnding && !plain
+  const ending = aiEnding && !plain ? aiEnding : templatedEnding(state, settings.tone)
+  const record = lifeRecord(state)
+
+  const close = async () => {
+    const ok = await closeLife({
+      title: ending.title,
+      text: ending.ending,
+      epitaph: ending.epitaph,
+      source: aiEnding && !plain ? 'story-ai' : 'templated',
+    })
+    if (ok) onClosed()
+  }
+
+  return (
+    <main className={styles.page}>
+      <SystemWindow title="LIFE'S END">
+        {waiting ? (
+          <>
+            <p className={c.lead}>
+              {status === 'error'
+                ? 'The ending could not be written.'
+                : 'Your ending is being written…'}
+            </p>
+            {storyError && <p className={c.error}>{storyError}</p>}
+            <div className={c.buttons}>
+              {status === 'error' && (
+                <button className={c.button} onClick={() => void retry()}>
+                  Try again
+                </button>
+              )}
+              <button className={c.button} onClick={() => setPlain(true)}>
+                Use the plain ending
+              </button>
+            </div>
+          </>
+        ) : (
+          <article className={styles.ending}>
+            <h2 className={styles.endingTitle}>{ending.title}</h2>
+            <p className={styles.endingText}>{ending.ending}</p>
+            <p className={styles.epitaph}>“{ending.epitaph}”</p>
+          </article>
+        )}
+        <div className={c.section}>
+          <LifeFacts record={record} />
+        </div>
+        <div className={c.section}>
+          <p className={c.note}>
+            Closing the book records this life in the Book of Lives and ends it for good. Nothing
+            carries over to the next life.
+          </p>
+          {error && <p className={c.error}>{error}</p>}
+          <button
+            className={`${c.button} ${c.primary}`}
+            disabled={busy || waiting}
+            onClick={() => void close()}
+          >
+            Close the book
+          </button>
+        </div>
+      </SystemWindow>
+    </main>
+  )
+}

@@ -1,0 +1,84 @@
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1rem 0.75rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.offer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  border-radius: 4px;
+  background: rgba(0, 229, 255, 0.03);
+}
+
+.offer > button {
+  margin-top: auto;
+  text-align: center;
+}
+
+.offerTitle,
+.entryTitle {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #e6fbff;
+}
+
+.ending {
+  max-width: 68ch;
+}
+
+.endingTitle {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: #e6fbff;
+}
+
+.endingText {
+  margin: 0 0 0.75rem;
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: #eef7fa;
+  white-space: pre-line;
+}
+
+.epitaph {
+  margin: 0 0 0.75rem;
+  font-style: italic;
+  color: #ffe3a3;
+}
+
+.book {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.entry {
+  padding: 0.75rem;
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}

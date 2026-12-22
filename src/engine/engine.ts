@@ -6,12 +6,14 @@ import {
   createCharacter,
   evaluateTitles,
   noteTalentFind,
+  originDef,
   practiceSkill,
   resolveTrainTarget,
   RuleError,
   trainStat,
   type StepContext,
 } from './character'
+import { agingSeasonTick } from './aging'
 import { addItem, clampPools, consumeItem, fillPools, hourlyRecovery, requireUsable } from './body'
 import {
   AMBUSH_PERCENT_PER_DANGER,
@@ -91,6 +93,9 @@ import {
 /** Chance that one season of a time skip produces a life event. */
 export const SKIP_EVENT_CHANCE_PER_SEASON = 0.35
 
+/** Thrown inside a step when the life ends mid-way (old age); the step stops there. */
+class LifeEnded extends Error {}
+
 export class InvalidActionError extends Error {
   constructor(message: string) {
     super(message)
@@ -167,10 +172,14 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
   visit(state, world.startLocationId)
   populateWorld(state, streams.get('npc'))
   fillPools(state)
-  for (const { itemId, qty } of world.startingItems) addItem(state, itemId, qty)
+  const origin = originDef(world, character.originId)
+  for (const { itemId, qty } of [...world.startingItems, ...origin.startingItems]) {
+    addItem(state, itemId, qty)
+  }
   weaveDestiny(state, streams.get('destiny'))
   const step = new Step(state, streams)
   step.log('birth', `You are born in ${world.name}. ${formatDate(birthTime, cal)}.`)
+  step.log('birth', `[ORIGIN] ${origin.name}. ${origin.description}`)
   step.log('talent', `[INNATE TALENT] ${talent.name} [${talent.rarity}]. ${talent.description}`)
   noteTalentFind(step, talent)
   return step.finish().state
@@ -195,8 +204,17 @@ function applyActionUnchecked(state: GameState, action: Action): StepResult {
   }
   if (!state.combat && isCombat) throw new InvalidActionError('You are not in a fight.')
   const step = new Step(structuredClone(state), new RngStreams(state.seed, state.rng))
-  const cal = state.world.calendar
+  try {
+    runAction(step, state, action)
+  } catch (err) {
+    if (!(err instanceof LifeEnded)) throw err
+  }
+  step.state.actionCount += 1
+  return step.finish()
+}
 
+function runAction(step: Step, state: GameState, action: Action): void {
+  const cal = state.world.calendar
   switch (action.type) {
     case 'scene': {
       requireRange('Scene minutes', action.minutes, TIME_LIMITS.scene.min, TIME_LIMITS.scene.max)
@@ -441,9 +459,6 @@ function applyActionUnchecked(state: GameState, action: Action): StepResult {
       throw new InvalidActionError(`Unknown action: ${JSON.stringify(unknown)}`)
     }
   }
-
-  step.state.actionCount += 1
-  return step.finish()
 }
 
 /** Rebuilds a run from its seed and full action history. */
@@ -541,6 +556,9 @@ class Step implements StepContext {
       this.state.clock = b
       npcSeasonTick(this)
       fateSeasonTick(this)
+      agingSeasonTick(this)
+      // A life that ends here stops the clock and the rest of the action.
+      if (!this.state.life.alive) throw new LifeEnded('life ended')
     }
     this.state.clock = time
     // Recovery: one step per whole hour boundary crossed.
