@@ -1,30 +1,20 @@
 import { describe, expect, it } from 'vitest'
+import { keyStorageName, resolvedValues } from '../providers'
+import { memoryStorage } from '../providers/test/helpers'
 import {
   ART_KEY_KEY,
   ART_SETTINGS_KEY,
   artEnabled,
-  artModel,
   DEFAULT_ART_SETTINGS,
   loadArtSettings,
   saveArtSettings,
 } from './settings'
 
-function memoryStorage() {
-  const map = new Map<string, string>()
-  return {
-    map,
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => void map.set(k, v),
-    removeItem: (k: string) => void map.delete(k),
-  }
-}
-
 describe('art settings', () => {
   it('keeps the key only when asked, under unwritten-prefixed names', () => {
     const storage = memoryStorage()
     saveArtSettings(storage, { ...DEFAULT_ART_SETTINGS, provider: 'openai', apiKey: 'sk-1' })
-    expect(storage.map.has(ART_KEY_KEY)).toBe(false)
-    expect(storage.map.get(ART_SETTINGS_KEY)).not.toContain('sk-1')
+    expect([...storage.map.values()].join()).not.toContain('sk-1')
     saveArtSettings(storage, {
       ...DEFAULT_ART_SETTINGS,
       provider: 'openai',
@@ -40,16 +30,63 @@ describe('art settings', () => {
   })
 
   it('is off without a key and falls back to the provider default model', () => {
-    expect(artEnabled({ ...DEFAULT_ART_SETTINGS, provider: 'google' })).toBe(false)
-    expect(artModel({ ...DEFAULT_ART_SETTINGS, provider: 'google' })).toBe('gemini-2.5-flash-image')
-    expect(artModel({ ...DEFAULT_ART_SETTINGS, provider: 'openai', model: ' my-model ' })).toBe(
-      'my-model',
+    expect(artEnabled({ ...DEFAULT_ART_SETTINGS, provider: 'gemini' })).toBe(false)
+    expect(resolvedValues({ ...DEFAULT_ART_SETTINGS, provider: 'gemini' }, 'image').model).toBe(
+      'gemini-2.5-flash-image',
     )
+    const custom = {
+      ...DEFAULT_ART_SETTINGS,
+      provider: 'openai',
+      values: { openai: { model: ' my-model ' } },
+    }
+    expect(resolvedValues(custom, 'image').model).toBe('my-model')
+  })
+
+  it('needs a relay for Cloudflare, and the account ID', () => {
+    const cf = {
+      ...DEFAULT_ART_SETTINGS,
+      provider: 'cloudflare',
+      apiKey: 'token',
+      values: { cloudflare: { accountId: 'abc' } },
+    }
+    expect(artEnabled(cf)).toBe(false)
+    expect(artEnabled({ ...cf, relayUrl: 'https://relay.example.workers.dev' })).toBe(true)
+    expect(artEnabled({ ...cf, relayUrl: 'https://relay.example.workers.dev', values: {} })).toBe(
+      false,
+    )
+    expect(artEnabled({ ...cf, relayUrl: 'http://not-secure.example' })).toBe(false)
   })
 
   it('survives broken storage', () => {
     const storage = memoryStorage()
     storage.map.set(ART_SETTINGS_KEY, '{not json')
     expect(loadArtSettings(storage)).toEqual(DEFAULT_ART_SETTINGS)
+  })
+
+  it('converts settings from before the provider registry (google becomes gemini)', () => {
+    const storage = memoryStorage()
+    storage.setItem(
+      ART_SETTINGS_KEY,
+      JSON.stringify({ provider: 'google', model: '', style: 'Ink' }),
+    )
+    storage.setItem(ART_KEY_KEY, 'AIza-old-key')
+    const s = loadArtSettings(storage)
+    expect(s).toMatchObject({ provider: 'gemini', apiKey: 'AIza-old-key', style: 'Ink' })
+    expect(s.values).toEqual({})
+    expect(artEnabled(s)).toBe(true)
+    expect(storage.map.has(ART_KEY_KEY)).toBe(false)
+    expect(storage.map.get(keyStorageName('art', 'gemini'))).toBe('AIza-old-key')
+
+    const openai = memoryStorage()
+    openai.setItem(
+      ART_SETTINGS_KEY,
+      JSON.stringify({ provider: 'openai', model: 'gpt-image-1', style: 'Painterly' }),
+    )
+    expect(loadArtSettings(openai)).toMatchObject({
+      provider: 'openai',
+      values: { openai: { model: 'gpt-image-1' } },
+      style: 'Painterly',
+      apiKey: '',
+    })
   })
 })

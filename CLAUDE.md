@@ -48,15 +48,44 @@ a clean slate; only a read-only Book of Lives memorial persists between runs.
 - World: regions contain locations in a graph with travel time, danger, resources and NPCs.
   Hidden routes have conditions. NPCs persist, remember, age and die. 3 to 6 factions with
   reputation. Worlds come from genre templates + seed + AI dressing.
-- AI: Story AI slot and optional Art AI slot, keys stored only in the browser. Adapters behind
-  generateText(prompt, schema) and generateImage(prompt, style). One World Bible per run.
-  Rolling summaries keep requests small. Art only at key moments, cached in IndexedDB.
+- AI: Story AI slot and optional Art AI slot behind generateText(request with a Zod schema) and
+  generateImage(prompt, aspect). One World Bible per run. Rolling summaries keep requests
+  small. Art only at key moments, cached in IndexedDB. Providers follow the rules below.
 - Book of Lives: on run end, record world, role, age at death, ending type, threads fulfilled or
   severed, rarest find, final portrait and epitaph. No gameplay effect.
 - UI: manhwa-style System windows: dark translucent panels, thin glowing edges, bracketed
   headers like [STATUS]. Rarity colours: Common gray, Uncommon green, Rare blue, Epic purple,
   Legendary gold, Mythic red, Unwritten shifting black and white with a glitch effect.
   Story tone setting: Standard (default) or Grim.
+
+## AI providers
+1. Provider registry (src/ai/providers/registry.ts). Each provider is one adapter declaring id,
+   display name, capabilities (text, image or both), required settings (key, model, account
+   ID, base URL...) and whether it needs the relay. The settings screen is built from the
+   registry, so adding a provider needs no UI work. Adapters load on demand.
+2. Built-in adapters: OpenAI (text and image); Anthropic Claude (text only; Claude cannot
+   generate images); Google Gemini (text and image); Cloudflare Workers AI (text and image;
+   image models such as FLUX and Leonardo; settings: account ID, API token, model).
+3. Custom endpoint adapter: any OpenAI-compatible API, separately for text (chat completions)
+   and images (image generations). Settings: base URL, model, key. Covers OpenRouter,
+   Together, Groq, local-network tools and future providers.
+4. Each slot (Story AI, Art AI) picks its provider independently (e.g. Claude for story and
+   Cloudflare for art). A "Test connection" button sends a tiny request and shows a clear
+   success or error message.
+5. Optional relay for providers that block direct browser calls (Cloudflare's REST API sends
+   no CORS headers, so Cloudflare needs it): relay/cloudflare-worker.js is a minimal Worker
+   that forwards to an allow-listed provider host, adds CORS headers for the game's GitHub
+   Pages origin only, and stores and logs nothing. Each player runs it on their own free
+   Cloudflare account (docs/RELAY_SETUP.md, dashboard only); it is never part of the build.
+   Settings have an optional "Relay URL" per slot; when set, requests go through it.
+6. Keys stay in the player's browser only (memory, or localStorage if "remember" is ticked),
+   one per slot and provider, are never logged, never included in error messages or reports
+   (every adapter error passes through redact()), and are sent only to the chosen provider or
+   the player's own relay.
+7. Every image result is normalised to one format (a Blob plus metadata: type, size, source,
+   provider, model) before caching, whatever the provider returns (URL, base64 or binary).
+8. Saved settings from older versions must keep working: migrate them on load
+   (src/ai/providers/slots.ts) and test the migration.
 
 ## Tech
 Vite, React, TypeScript (strict), Zustand, Dexie (IndexedDB), Zod, Framer Motion, Vitest.

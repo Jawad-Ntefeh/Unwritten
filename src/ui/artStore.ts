@@ -2,7 +2,7 @@ import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import {
   artEnabled,
-  artModel,
+  changeArtSettings,
   listArt,
   loadArtSettings,
   saveArtSettings,
@@ -15,6 +15,8 @@ import {
   type ImageProvider,
 } from '../ai/art'
 import { AiError, type WorldBible } from '../ai'
+import { slotProblem } from '../ai/providers/slots'
+import type { NormalizedImage } from '../ai/providers/image'
 import type { GameState } from '../engine'
 import { dexieArtStore, getAppDb, memoryArtStore } from '../save'
 import { shrinkImage } from './art/shrink'
@@ -48,22 +50,17 @@ export interface ArtStoreState {
 
 export type ImageProviderLoader = (settings: ArtSettings) => Promise<ImageProvider>
 
+/** Builds the chosen provider's adapter, loaded on first use. */
 export const loadImageProvider: ImageProviderLoader = async (settings) => {
-  const apiKey = settings.apiKey.trim()
-  const model = artModel(settings)
-  if (settings.provider === 'google') {
-    const { createGoogleImageProvider } = await import('../ai/art/google')
-    return createGoogleImageProvider({ apiKey, model })
-  }
-  const { createOpenAiImageProvider } = await import('../ai/art/openai')
-  return createOpenAiImageProvider({ apiKey, model })
+  const { connectImage } = await import('../ai/providers/connect')
+  return connectImage(settings)
 }
 
 export interface ArtStoreDeps {
   store: ArtStore
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null
   loadProvider: ImageProviderLoader
-  shrink: (url: string, aspect: ArtAspect) => Promise<string>
+  shrink: (image: NormalizedImage, aspect: ArtAspect) => Promise<string>
   /** The World Bible of a run, if the Story AI has written one. */
   bible: (runId: string) => WorldBible | null
 }
@@ -162,7 +159,7 @@ export function createArtStore(deps: ArtStoreDeps) {
       art: [],
 
       updateSettings(patch) {
-        const settings = { ...get().settings, ...patch }
+        const settings = changeArtSettings(get().settings, patch)
         saveArtSettings(deps.storage, settings)
         abort?.abort()
         set({ settings, paused: false, error: null, status: artEnabled(settings) ? 'idle' : 'off' })
@@ -183,7 +180,7 @@ export function createArtStore(deps: ArtStoreDeps) {
 
       async testConnection() {
         const { settings } = get()
-        if (!artEnabled(settings)) return 'Choose a provider and enter a key first.'
+        if (!artEnabled(settings)) return `Not ready: ${slotProblem(settings, 'art') ?? ''}`
         try {
           const provider = await deps.loadProvider(settings)
           await provider.checkModel()

@@ -1,3 +1,4 @@
+import { toDataUrl } from '../providers/image'
 import { describe, expect, it } from 'vitest'
 import { TEST_WORLD_UNFATED } from '../../content/testWorld'
 import { applyAction, createRun, type GameState } from '../../engine'
@@ -16,7 +17,7 @@ function setup(seed = 'art') {
     provider,
     style: 'Manhwa' as const,
     bible: null,
-    shrink: async (u: string) => u,
+    shrink: toDataUrl,
   }
   return { state, store, provider, deps }
 }
