@@ -46,6 +46,11 @@ export function errorMessage(json: unknown): string | null {
     if (first && typeof first.message === 'string') return first.message
   }
   if (typeof body.message === 'string') return body.message
+  // ElevenLabs: { detail: { status, message } } or { detail: "..." }
+  const d = body.detail
+  if (d && typeof d === 'object' && 'message' in d)
+    return String((d as { message: unknown }).message)
+  if (typeof d === 'string') return d
   return null
 }
 
@@ -81,8 +86,12 @@ export async function request(
   const res = await send(url, init, opts)
   if (res.ok) {
     const type = res.headers.get('content-type') ?? ''
-    // A binary body (a picture) is left unread for the caller.
-    if (type.startsWith('image/') || type.startsWith('application/octet-stream')) {
+    // A binary body (a picture, a recording) is left unread for the caller.
+    if (
+      type.startsWith('image/') ||
+      type.startsWith('audio/') ||
+      type.startsWith('application/octet-stream')
+    ) {
       return { res, json: null }
     }
     return { res, json: await readJson(res) }

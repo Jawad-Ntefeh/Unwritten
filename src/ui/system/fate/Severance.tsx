@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { sfx } from '../../useGameAudio'
 import styles from './fate.module.css'
 
 import { rewriteFrames, SEVERANCE_FROM as FROM } from './fate'
@@ -14,6 +15,11 @@ const FRAMES = rewriteFrames()
 export function Severance({ reduced, onDone }: { reduced: boolean; onDone: () => void }) {
   const [frame, setFrame] = useState(-1)
   const last = FRAMES.length - 1
+
+  // Silence, glass crack (with the crack lines), sub-boom, silence, then the world returns.
+  useEffect(() => {
+    sfx({ type: 'fate', stage: 'Severance' })
+  }, [])
 
   useEffect(() => {
     if (reduced) return

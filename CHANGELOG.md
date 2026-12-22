@@ -1,5 +1,25 @@
 # Changelog
 
+## Update: Audio pass
+
+- One AudioManager (src/audio) on the Web Audio API, with Master, Music, Ambience, System
+  and Voice buses. The game emits events and the manager plays them; nothing plays before
+  the first click, tap or key.
+- System sounds are synthesized in code: hover tick, select click, notification chime,
+  gain blip, damage thud, critical crack, death tone, a stinger per rarity tier (Uncommon
+  to Unwritten), and one sound per fate pressure stage, Severance included.
+- Music and ambience per genre: six files each in public/audio/<genre>/
+  (src/content/audioManifest.ts), loaded only when a world of that genre starts, with 2s
+  crossfades. No files are included yet (see docs/AUDIO_SHOPPING_LIST.md); until then each
+  genre plays a synthesized pad in its own key. Credits go in docs/AUDIO_CREDITS.md.
+- Narration reads story text only: Off, Browser voice or AI voice; press-to-read play
+  buttons or auto-read; speed. Music and ambience dip by 60% while it speaks.
+- Voice AI slot in the provider registry: OpenAI text to speech, ElevenLabs, or a custom
+  OpenAI-compatible endpoint (relay supported). Each recording is cached in IndexedDB for
+  the life, so it is paid for once, and deleted when the life is closed.
+- [AUDIO] settings (five sliders, mute, narration), [VOICE AI] settings, a mute toggle in
+  the top bar, and a #debug sound board. Reduced motion softens glitch and impact sounds.
+
 ## Update: Art pass
 
 - docs/ART_BIBLE.md is the visual reference for all UI and image prompts.

@@ -88,6 +88,46 @@
   margin-top: 0.9rem;
 }
 
+/* A labelled volume slider: name, track, value. */
+.slider {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr 2.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.35rem 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.slider input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.slider > :last-child {
+  text-align: right;
+  color: var(--quiet);
+}
+
+/* Small icon buttons: mute, read aloud. */
+.icon {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0 0.4rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--quiet);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  cursor: pointer;
+}
+.icon:hover,
+.icon:focus-visible,
+.icon[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--edge);
+}
+
 .section:first-child {
   margin-top: 0;
 }

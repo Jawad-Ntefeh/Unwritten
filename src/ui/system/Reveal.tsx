@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Notice } from './notices'
 import { Pips, RarityFrame, RarityText } from './RarityText'
 import { REVEAL_MS } from './rarityTiers'
+import { sfx } from '../useGameAudio'
 import styles from './Reveal.module.css'
 
 /** Epic stays this long in all before it fades by itself. */
@@ -36,6 +37,11 @@ export function Reveal({
   const [ready, setReady] = useState(reduced)
   const [typedN, setTypedN] = useState(reduced ? 99 : 0)
   const header = `[${notice.header}]`
+  // Each tier's stinger, timed to its reveal (the Legendary bell to the gold rays).
+  useEffect(() => {
+    if (notice.rarity) sfx({ type: 'rarity', rarity: notice.rarity })
+  }, [notice.rarity])
+
   // The parent passes a new callback on every render; timers keep the first.
   const done = useRef(onDone)
   useEffect(() => {

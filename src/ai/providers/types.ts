@@ -1,5 +1,6 @@
 import type { TextProvider } from '../types'
 import type { ImageProvider } from '../art/types'
+import type { SpeechProvider } from '../voice/types'
 
 /**
  * The provider registry's contracts. Each AI provider is one adapter that
@@ -7,10 +8,14 @@ import type { ImageProvider } from '../art/types'
  * is built from these declarations, so a new provider needs no UI work.
  */
 
-export type Capability = 'text' | 'image'
-/** The two AI slots of the game: the Story AI writes, the Art AI paints. */
-export type Slot = 'story' | 'art'
-export const SLOT_CAPABILITY: Readonly<Record<Slot, Capability>> = { story: 'text', art: 'image' }
+export type Capability = 'text' | 'image' | 'speech'
+/** The AI slots of the game: the Story AI writes, the Art AI paints, the Voice AI reads aloud. */
+export type Slot = 'story' | 'art' | 'voice'
+export const SLOT_CAPABILITY: Readonly<Record<Slot, Capability>> = {
+  story: 'text',
+  art: 'image',
+  voice: 'speech',
+}
 
 export interface FieldDef {
   /** 'apiKey' is the one secret field: kept apart, never saved unless asked. */
@@ -53,4 +58,5 @@ export interface ProviderDef {
   /** Loaded on demand so that unused adapters (and SDKs) stay out of the main bundle. */
   text?: () => Promise<(config: AdapterConfig) => TextProvider>
   image?: () => Promise<(config: AdapterConfig) => ImageProvider>
+  speech?: () => Promise<(config: AdapterConfig) => SpeechProvider>
 }

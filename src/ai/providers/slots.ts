@@ -46,6 +46,7 @@ export const RELAY_GUIDE = 'https://github.com/Jawad-Ntefeh/Unwritten/blob/main/
 export const SLOT_STORAGE: Readonly<Record<Slot, { settings: string; key: string }>> = {
   story: { settings: 'unwritten.ai.settings', key: 'unwritten.ai.key' },
   art: { settings: 'unwritten.art.settings', key: 'unwritten.art.key' },
+  voice: { settings: 'unwritten.voice.settings', key: 'unwritten.voice.key' },
 }
 
 /** Where a remembered key lives: one entry per slot and provider. */

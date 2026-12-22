@@ -174,3 +174,95 @@ If the provider accepts reference images, send the latest portrait too.
   - Body text contrast is at least 4.5:1.
   - Rarity is shown by frame, pips and name, not by colour alone.
   - Text size is adjustable, and changing it never breaks the layout on desktop or phone.
+
+## Audio
+
+Code that implements it: `src/audio/` (AudioManager, synthesized sounds, music, narration),
+`src/content/audioManifest.ts` (music and ambience files), the Voice AI slot in
+`src/ai/providers/`. Credits for every audio file: `docs/AUDIO_CREDITS.md`.
+
+### Architecture
+
+- One **AudioManager** (`src/audio`) built on the Web Audio API, with buses: **Master**,
+  **Music**, **Ambience**, **System**, **Voice**.
+- Engine code never plays sound directly. It emits events (log entries, state changes) and
+  the AudioManager reacts.
+- Nothing plays before the player's first click or tap.
+
+### 1. System sounds
+
+Synthesized in code (oscillators, noise, filters, envelopes). No audio files. One clean
+digital character in every world.
+
+| Moment              | Sound                                                 |
+| ------------------- | ----------------------------------------------------- |
+| Choice hover        | very soft tick                                        |
+| Choice select       | short crisp click                                     |
+| System notification | two-note glassy chime                                 |
+| Stat or skill gain  | quick rising blip                                     |
+| Damage              | low thud                                              |
+| Critical hit        | thud + short high crack                               |
+| Death               | all audio cuts, then one long low tone fading over 3s |
+
+Rarity stingers:
+
+| Tier      | Stinger                                                           |
+| --------- | ----------------------------------------------------------------- |
+| Common    | none                                                              |
+| Uncommon  | soft tick                                                         |
+| Rare      | two-note chime, brighter than a notification                      |
+| Epic      | rising three-note arpeggio with a shimmer tail                    |
+| Legendary | swelling pad + bright bell timed to the gold rays                 |
+| Mythic    | deep impact, then a reversed swell into a ringing chord           |
+| Unwritten | all audio drops out for a beat, then a bit-crushed reversed chime |
+
+Fate pressure:
+
+| Stage      | Sound                                                                      |
+| ---------- | -------------------------------------------------------------------------- |
+| Omens      | faint static crackle under 150ms, with the header flickers                 |
+| Correction | low dissonant pulse under fate messages                                    |
+| Fracture   | short tearing bit-crushed noise, with the tear lines                       |
+| Severance  | silence, glass crack, deep sub-boom, 1s of silence, then the world returns |
+
+### 2. Ambience and music
+
+Fully different per genre; nothing is shared. Per genre: 1 ambience loop, 2 exploration
+tracks, 1 combat, 1 boss or major event, 1 sorrow (death, loss, endings).
+
+| Genre              | Ambience                               | Music                              |
+| ------------------ | -------------------------------------- | ---------------------------------- |
+| High fantasy       | wind, birdsong, distant bells          | orchestral strings, horns, harp    |
+| Cultivation        | mountain wind, water, temple chimes    | guqin, dizi, erhu, soft percussion |
+| Creature collector | meadow insects, breeze, creature calls | chiptune-pop, upbeat acoustic      |
+| Cyberpunk          | rain, neon hum, traffic                | synthwave, dark electronic         |
+| Post-apocalypse    | dry wind, creaking metal, thunder      | sparse acoustic guitar, industrial |
+| Dungeon tower      | dripping water, torch crackle, echoes  | low drones, choir, deep drums      |
+| Cosmic horror      | muffled drones, faint whispers         | dissonant strings, dark ambient    |
+| Space frontier     | ship hum, beeps, vents                 | ambient synths, slow piano         |
+
+- Files: CC0 (public domain) only, MP3 128 kbps, seamless loops, stored in
+  `public/audio/<genre>/` and listed in the audio manifest (`src/content/audioManifest.ts`).
+- Record every file's source URL and licence in `docs/AUDIO_CREDITS.md`.
+- Load a genre's audio only when a world of that genre starts.
+- Crossfade 2s between track types.
+- Fallback: until a genre has files, play a synthesized ambient pad in a key that suits the
+  genre, so the game is never silent or broken.
+
+### 3. Narration
+
+- Reads story text only: never System windows, numbers or menus.
+- Settings: Off / Browser voice / AI voice; auto-read or press-to-read (a play button by
+  each passage); speed.
+- Browser voice: the Web Speech API's speechSynthesis. The player picks from the available
+  voices. Devices with no voices are handled gracefully.
+- AI voice: a Voice AI slot in the provider registry (OpenAI text-to-speech, ElevenLabs,
+  custom endpoint; relay supported). Each passage's audio is cached in IndexedDB so it is
+  paid for once. Keys follow the existing key rules.
+- Music and ambience duck by about 60% while narration speaks.
+
+### 4. Controls
+
+- Sliders for Master, Music, Ambience, System and Voice. A mute toggle in the top bar.
+  Settings persist.
+- The reduced-motion setting also softens glitch and impact sounds.

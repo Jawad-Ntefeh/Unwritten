@@ -8,6 +8,8 @@ import c from '../system/controls.module.css'
 import { LifeFacts } from './BookScreen'
 import { Portrait } from '../art/Portrait'
 import { useLifeArt } from '../art/useLifeArt'
+import { ReadAloud } from '../game/ReadAloud'
+import { endingItem } from '../../audio'
 import styles from './Screens.module.css'
 
 /**
@@ -79,7 +81,10 @@ export function EndingScreen({ state, onClosed }: { state: GameState; onClosed: 
           </>
         ) : (
           <article className={styles.ending}>
-            <h2 className={styles.endingTitle}>{ending.title}</h2>
+            <h2 className={styles.endingTitle}>
+              {ending.title}
+              <ReadAloud item={endingItem(state.runId, ending.title, ending.ending)} />
+            </h2>
             <p className={styles.endingText}>{ending.ending}</p>
             <p className={styles.epitaph}>“{ending.epitaph}”</p>
           </article>

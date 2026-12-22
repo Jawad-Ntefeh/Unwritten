@@ -1,5 +1,5 @@
 import { CLAUDE_MODELS } from '../models'
-import type { FieldDef, ProviderDef } from './types'
+import type { Capability, FieldDef, ProviderDef } from './types'
 import { CLOUDFLARE_IMAGE_MODELS, CLOUDFLARE_TEXT_MODELS } from './catalog'
 
 /**
@@ -22,6 +22,29 @@ const apiKey = (placeholder: string, label = 'API key'): FieldDef => ({
   kind: 'secret',
   required: true,
   placeholder,
+})
+
+/** OpenAI's built-in text-to-speech voices. */
+const OPENAI_VOICES = [
+  'alloy',
+  'ash',
+  'ballad',
+  'coral',
+  'echo',
+  'fable',
+  'nova',
+  'onyx',
+  'sage',
+  'shimmer',
+] as const
+
+const voice = (fallback: string, known: readonly string[]): FieldDef => ({
+  id: 'voice',
+  label: 'Voice',
+  kind: 'text',
+  required: true,
+  ...(fallback ? { default: fallback } : { placeholder: 'voice name' }),
+  ...(known.length ? { suggestions: known } : {}),
 })
 
 const accountId: FieldDef = {
@@ -64,7 +87,7 @@ export const PROVIDERS: readonly ProviderDef[] = [
   {
     id: 'openai',
     name: 'OpenAI',
-    capabilities: ['text', 'image'],
+    capabilities: ['text', 'image', 'speech'],
     needsRelay: false,
     keyNote: 'OpenAI',
     fields: {
@@ -73,9 +96,18 @@ export const PROVIDERS: readonly ProviderDef[] = [
         apiKey('sk-…'),
       ],
       image: [model({ default: 'gpt-image-1', suggestions: ['gpt-image-1'] }), apiKey('sk-…')],
+      speech: [
+        model({
+          default: 'gpt-4o-mini-tts',
+          suggestions: ['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd'],
+        }),
+        voice('fable', OPENAI_VOICES),
+        apiKey('sk-…'),
+      ],
     },
     text: async () => (await import('./adapters')).openaiText,
     image: async () => (await import('./adapters')).openaiImage,
+    speech: async () => (await import('./speech')).openaiSpeech,
   },
   {
     id: 'gemini',
@@ -122,9 +154,42 @@ export const PROVIDERS: readonly ProviderDef[] = [
     image: async () => (await import('./adapters')).cloudflareImage,
   },
   {
+    id: 'elevenlabs',
+    name: 'ElevenLabs',
+    capabilities: ['speech'],
+    needsRelay: false,
+    keyNote: 'ElevenLabs',
+    fields: {
+      speech: [
+        {
+          id: 'voice',
+          label: 'Voice ID',
+          kind: 'text',
+          required: true,
+          default: 'JBFqnCBsd6RMkjVDRZzb',
+          help: 'ElevenLabs: Voices, pick a voice, then “Copy voice ID”. Blank: a calm narrator voice.',
+        },
+        {
+          id: 'model',
+          label: 'Model',
+          kind: 'select',
+          required: true,
+          default: 'eleven_multilingual_v2',
+          options: [
+            { value: 'eleven_multilingual_v2', label: 'Multilingual v2 (best quality)' },
+            { value: 'eleven_flash_v2_5', label: 'Flash v2.5 (fastest, cheapest)' },
+            { value: 'eleven_turbo_v2_5', label: 'Turbo v2.5' },
+          ],
+        },
+        apiKey('sk_…'),
+      ],
+    },
+    speech: async () => (await import('./speech')).elevenlabsSpeech,
+  },
+  {
     id: 'custom',
     name: 'Custom endpoint (OpenAI-compatible)',
-    capabilities: ['text', 'image'],
+    capabilities: ['text', 'image', 'speech'],
     needsRelay: false,
     keyNote: 'the endpoint you entered',
     fields: {
@@ -163,9 +228,19 @@ export const PROVIDERS: readonly ProviderDef[] = [
           ],
         },
       ],
+      speech: [
+        {
+          ...baseUrl('https://api.openai.com/v1'),
+          help: 'The address that ends before /audio/speech (an OpenAI-compatible speech API).',
+        },
+        model({ placeholder: 'model id' }),
+        voice('', []),
+        { ...apiKey('key (blank if none)'), required: false },
+      ],
     },
     text: async () => (await import('./adapters')).customText,
     image: async () => (await import('./adapters')).customImage,
+    speech: async () => (await import('./speech')).customSpeech,
   },
 ]
 
@@ -173,6 +248,6 @@ export function providerById(id: string): ProviderDef | null {
   return PROVIDERS.find((p) => p.id === id) ?? null
 }
 
-export function providersFor(capability: 'text' | 'image'): ProviderDef[] {
+export function providersFor(capability: Capability): ProviderDef[] {
   return PROVIDERS.filter((p) => p.capabilities.includes(capability))
 }

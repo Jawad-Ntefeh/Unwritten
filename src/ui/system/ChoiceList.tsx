@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { sfx } from '../useGameAudio'
 import styles from './ChoiceList.module.css'
 
 export interface Choice {
@@ -27,7 +28,12 @@ export function ChoiceList({ choices, start = 1 }: { choices: Choice[]; start?: 
           <button
             className={`${styles.row} ${ch.offFate ? styles.offFate : ''}`}
             disabled={ch.disabled}
-            onClick={ch.onSelect}
+            onClick={() => {
+              sfx({ type: 'select' })
+              ch.onSelect()
+            }}
+            onPointerEnter={() => !ch.disabled && sfx({ type: 'hover' })}
+            onFocus={() => sfx({ type: 'hover' })}
             title={ch.title}
           >
             <span className={styles.index} aria-hidden="true">

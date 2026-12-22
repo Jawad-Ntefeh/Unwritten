@@ -1,3 +1,4 @@
+import type { AudioEvent } from '../../audio/events'
 import { RARITIES, rarityAtLeast, type LogEntry, type Rarity } from '../../engine'
 
 /**
@@ -103,4 +104,11 @@ export function systemNotices(entries: readonly LogEntry[]): Notice[] {
       .map((n) => n.seq),
   )
   return all.filter((n) => keep.has(n.seq))
+}
+
+/** The sound of a batch of notifications: the rarest find's stinger, or the System chime. */
+export function chimeFor(notices: readonly Notice[]): AudioEvent {
+  if (notices.some((n) => n.rarity === 'Rare')) return { type: 'rarity', rarity: 'Rare' }
+  if (notices.some((n) => n.rarity === 'Uncommon')) return { type: 'rarity', rarity: 'Uncommon' }
+  return { type: 'notice' }
 }
