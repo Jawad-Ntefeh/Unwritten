@@ -1,4 +1,3 @@
-import { z } from 'zod'
 import {
   changeSlot,
   DEFAULT_SLOT,
@@ -8,33 +7,27 @@ import {
   type KeyValueStorage,
   type SlotSettings,
 } from '../providers'
-import { ART_STYLES, type ArtStyle } from './types'
 
 /**
- * Art AI settings: one AI slot (see providers/slots.ts) plus the art style.
- * Optional: without it the game shows empty frames.
+ * Art AI settings: one AI slot (see providers/slots.ts). Optional: without
+ * it the game shows empty frames. There is one art style, the bible's
+ * (docs/ART_BIBLE.md); the old style choice (Manhwa, Painterly, Ink) saved
+ * by earlier versions is read and dropped.
  */
 
-export interface ArtSettings extends SlotSettings {
-  style: ArtStyle
-}
+export type ArtSettings = SlotSettings
 
-export const DEFAULT_ART_SETTINGS: ArtSettings = { ...DEFAULT_SLOT, style: 'Manhwa' }
+export const DEFAULT_ART_SETTINGS: ArtSettings = { ...DEFAULT_SLOT }
 
 export const ART_SETTINGS_KEY = 'unwritten.art.settings'
 export const ART_KEY_KEY = 'unwritten.art.key'
 
-const StyleSchema = z.enum(ART_STYLES)
-
 export function loadArtSettings(storage: KeyValueStorage | null): ArtSettings {
-  const { slot, extra } = loadSlot(storage, 'art')
-  const style = StyleSchema.safeParse(extra.style)
-  return { ...slot, style: style.success ? style.data : 'Manhwa' }
+  return loadSlot(storage, 'art').slot
 }
 
 export function saveArtSettings(storage: KeyValueStorage | null, settings: ArtSettings): void {
-  const { style, ...slot } = settings
-  saveSlot(storage, 'art', slot, { style })
+  saveSlot(storage, 'art', settings, {})
 }
 
 export const changeArtSettings = (settings: ArtSettings, patch: Partial<ArtSettings>) =>

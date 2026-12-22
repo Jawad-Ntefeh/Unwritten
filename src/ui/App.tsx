@@ -12,6 +12,9 @@ import { StorySettingsWindow } from './StorySettings'
 import { ArtSettingsWindow } from './ArtSettings'
 import { SystemNotices } from './system/SystemNotices'
 import { getArtStore } from './artStore'
+import { DisplaySettingsWindow } from './DisplaySettings'
+import { useApplyDisplay } from './theme/display'
+import { useGenreAccent } from './theme/useTheme'
 import c from './system/controls.module.css'
 import styles from './screens/Screens.module.css'
 
@@ -41,6 +44,9 @@ export function App() {
   // A life can only be on screen while it exists (abandoned from #debug, say).
   const shown = (screen === 'game' || screen === 'ending') && !state ? 'home' : screen
   const home = () => setScreen('home')
+  useApplyDisplay()
+  // The world on screen lends its accent; everywhere else the System's own shows.
+  useGenreAccent((shown === 'game' || shown === 'ending') && state ? state.world.genre : null)
 
   return (
     <>
@@ -58,6 +64,7 @@ export function App() {
               Back
             </button>
           </div>
+          <DisplaySettingsWindow />
           <StorySettingsWindow />
           <ArtSettingsWindow />
         </main>

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AiError, type TextProvider } from '../types'
 import type { ImageProvider, ImageRequest } from '../art/types'
+import { ART_FORMATS } from '../art/style'
 import { getJson, request, type HttpOptions } from './http'
 import { fromBase64, fromBinary } from './image'
 import { createCompatibleTextProvider } from './openaiCompatible'
@@ -50,10 +51,11 @@ export function createCloudflareTextProvider(options: CloudflareOptions): TextPr
   })
 }
 
-const SIZES = {
-  portrait: { width: 768, height: 1024 },
-  landscape: { width: 1024, height: 576 },
-} as const
+/** Workers AI image models take any size in steps of 64; the bible's sizes fit. */
+const SIZES = ART_FORMATS
+
+/** Stable Diffusion models take a separate negative prompt; FLUX and the others do not. */
+export const takesNegative = (model: string) => /stable-diffusion|dreamshaper/.test(model)
 
 const RunReplySchema = z.object({
   result: z.object({ image: z.string().min(1) }),
@@ -70,6 +72,7 @@ export function createCloudflareImageProvider(options: CloudflareOptions): Image
   const meta = { provider: 'cloudflare', model: options.model.trim() }
   return {
     label: `Cloudflare (${options.model})`,
+    negativePrompt: takesNegative(options.model),
     async checkModel() {
       // Free: looks the model up in the account's catalogue (also checks the token).
       const url =
@@ -85,7 +88,7 @@ export function createCloudflareImageProvider(options: CloudflareOptions): Image
       }
     },
     async generateImage(req: ImageRequest) {
-      const size = SIZES[req.aspect]
+      const size = SIZES[req.format]
       const url = `${accountUrl(options.accountId)}/ai/run/${modelPath(options.model)}`
       const http: HttpOptions = { fetch: options.fetch, service: 'Cloudflare', signal: req.signal }
       let init: RequestInit
@@ -99,7 +102,13 @@ export function createCloudflareImageProvider(options: CloudflareOptions): Image
         // FLUX.1 schnell has a fixed size and ignores width and height.
         const body = /flux-1-schnell/.test(options.model)
           ? { prompt: req.prompt.slice(0, 2048), steps: 4 }
-          : { prompt: req.prompt, ...size }
+          : {
+              prompt: req.prompt,
+              ...size,
+              ...(req.negativePrompt && takesNegative(options.model)
+                ? { negative_prompt: req.negativePrompt }
+                : {}),
+            }
         init = {
           method: 'POST',
           headers: { ...auth(options.apiToken), 'content-type': 'application/json' },

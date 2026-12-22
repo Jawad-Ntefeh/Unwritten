@@ -6,6 +6,7 @@ import {
   RECRUIT_MIN_DISPOSITION,
   type GameState,
 } from '../../engine'
+import { ChoiceList } from '../system/ChoiceList'
 import { RarityText } from '../system/RarityText'
 import c from '../system/controls.module.css'
 import { useStory } from '../storyStore'
@@ -58,18 +59,15 @@ export function PlaceActions({ state }: { state: GameState }) {
 
       <div className={c.section}>
         <h3 className={c.heading}>Explore</h3>
-        <div className={c.buttons}>
-          {[4, 8, 24].map((hours) => (
-            <button
-              key={hours}
-              className={c.button}
-              disabled={busy}
-              onClick={() => act({ type: 'explore', hours })}
-            >
-              Explore {hours} hours
-            </button>
-          ))}
-        </div>
+        <ChoiceList
+          choices={[4, 8, 24].map((hours) => ({
+            key: String(hours),
+            label: `Explore ${hours} hours`,
+            meta: `${hours} h`,
+            disabled: busy,
+            onSelect: () => act({ type: 'explore', hours }),
+          }))}
+        />
         {here.danger > 0 && (
           <p className={c.note}>
             {here.danger >= 6 ? 'This is a deadly place.' : 'Something may find you here.'}
@@ -80,19 +78,22 @@ export function PlaceActions({ state }: { state: GameState }) {
       <div className={c.section}>
         <h3 className={c.heading}>Roads</h3>
         {exits.length === 0 && <p className={c.note}>No road leads on from here.</p>}
-        <div className={c.buttons}>
-          {exits.map(({ route, to }) => (
-            <button
-              key={route.id}
-              className={c.button}
-              disabled={busy}
-              onClick={() => act({ type: 'travel', to: to.id })}
-            >
-              → {to.name} · {route.hours}h{route.danger >= 5 ? ' · dangerous' : ''}
-              {state.location.visited.includes(to.id) ? '' : ' · new'}
-            </button>
-          ))}
-        </div>
+        <ChoiceList
+          start={4}
+          choices={exits.map(({ route, to }) => ({
+            key: route.id,
+            label: `Travel to ${to.name}`,
+            meta: [
+              `${route.hours} h`,
+              route.danger >= 5 && 'dangerous',
+              !state.location.visited.includes(to.id) && 'new',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            disabled: busy,
+            onSelect: () => act({ type: 'travel', to: to.id }),
+          }))}
+        />
       </div>
 
       <div className={c.section}>

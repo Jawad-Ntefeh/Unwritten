@@ -9,46 +9,17 @@
 
 .title {
   margin: 0;
-  font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  font-weight: 300;
-  font-size: clamp(2.25rem, 9vw, 6rem);
-  letter-spacing: 0.3em;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: clamp(2.5rem, 10vw, 6.5rem);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
   /* Letter-spacing adds trailing space after the last letter; offset it to stay centred. */
-  margin-right: -0.3em;
-  color: #e6fbff;
-  text-shadow:
-    0 0 8px rgba(0, 229, 255, 0.35),
-    0 0 24px rgba(0, 229, 255, 0.2);
+  margin-right: -0.24em;
+  color: var(--text);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
   user-select: none;
-  animation: title-flicker 6s ease-in-out infinite;
-}
-
-@keyframes title-flicker {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  46% {
-    opacity: 1;
-  }
-  47% {
-    opacity: 0.55;
-  }
-  48% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.8;
-  }
-  51% {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .title {
-    animation: none;
-  }
+  animation: rise-in var(--motion) var(--ease) both;
 }
 
 .stack {
@@ -61,7 +32,7 @@
 
 .tagline {
   margin: 0;
-  color: #7fa9b5;
+  color: var(--quiet);
   text-align: center;
   font-size: 0.95rem;
 }
@@ -77,13 +48,13 @@
 .menu > button {
   padding: 0.7rem 1rem;
   text-align: center;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .sub {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 400;
-  color: #9fc6d0;
+  color: var(--quiet);
 }

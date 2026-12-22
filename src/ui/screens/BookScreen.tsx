@@ -66,14 +66,42 @@ export function LifeFacts({ record }: { record: LifeRecord }) {
   )
 }
 
-/** Read-only memorial of every finished life. */
-export function BookScreen({ onBack }: { onBack: () => void }) {
+/** Every finished life, newest first: on its own screen and in the journal. */
+export function BookEntries() {
   const book = useGame((s) => s.book)
   const loadBook = useGame((s) => s.loadBook)
   useEffect(() => {
     void loadBook()
   }, [loadBook])
 
+  return (
+    <>
+      {book.length === 0 && <p className={c.note}>No life has been written here yet.</p>}
+      <ol className={styles.book}>
+        {book.map((e) => (
+          <li key={e.id ?? e.runId} className={styles.entry}>
+            <div className={styles.entryHead}>
+              <Portrait url={e.portrait} size="medium" label={`Portrait: ${e.ending.title}`} />
+              <div>
+                <h3 className={styles.entryTitle}>{e.ending.title}</h3>
+                <p className={styles.epitaph}>“{e.ending.epitaph}”</p>
+              </div>
+            </div>
+            <details>
+              <summary className={c.note}>The ending</summary>
+              <p className={styles.endingText}>{e.ending.text}</p>
+            </details>
+            <LifeFacts record={e} />
+            <p className={c.note}>Closed {new Date(e.endedAt).toLocaleDateString()}</p>
+          </li>
+        ))}
+      </ol>
+    </>
+  )
+}
+
+/** Read-only memorial of every finished life. */
+export function BookScreen({ onBack }: { onBack: () => void }) {
   return (
     <main className={styles.page}>
       <SystemWindow
@@ -84,26 +112,7 @@ export function BookScreen({ onBack }: { onBack: () => void }) {
           </button>
         }
       >
-        {book.length === 0 && <p className={c.note}>No life has been written here yet.</p>}
-        <ol className={styles.book}>
-          {book.map((e) => (
-            <li key={e.id ?? e.runId} className={styles.entry}>
-              <div className={styles.entryHead}>
-                <Portrait url={e.portrait} size="medium" label={`Portrait: ${e.ending.title}`} />
-                <div>
-                  <h3 className={styles.entryTitle}>{e.ending.title}</h3>
-                  <p className={styles.epitaph}>“{e.ending.epitaph}”</p>
-                </div>
-              </div>
-              <details>
-                <summary className={c.note}>The ending</summary>
-                <p className={styles.endingText}>{e.ending.text}</p>
-              </details>
-              <LifeFacts record={e} />
-              <p className={c.note}>Closed {new Date(e.endedAt).toLocaleDateString()}</p>
-            </li>
-          ))}
-        </ol>
+        <BookEntries />
       </SystemWindow>
     </main>
   )

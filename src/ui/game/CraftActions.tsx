@@ -16,7 +16,8 @@ import {
   type GameState,
   type RecipeDef,
 } from '../../engine'
-import { RarityText } from '../system/RarityText'
+import { ChoiceList } from '../system/ChoiceList'
+import { RarityFrame, RarityText } from '../system/RarityText'
 import c from '../system/controls.module.css'
 import { useAct } from './useAct'
 
@@ -41,23 +42,20 @@ export function CraftActions({ state }: { state: GameState }) {
             const xp = state.knowledge[k.id]?.xp ?? 0
             return (
               <li key={k.id} title={k.description}>
-                <strong>{k.name}</strong> {level}
+                <strong>{k.name}</strong> <span className={c.num}>{level}</span>
                 <span className={c.note}>
                   {level < 10 ? ` · ${xp}/${knowledgeXpToNext(level)}` : ' (mastered)'}
                 </span>
                 {canStudy && level < 10 && (
-                  <div className={c.buttons}>
-                    {[4, 8].map((hours) => (
-                      <button
-                        key={hours}
-                        className={c.button}
-                        disabled={busy}
-                        onClick={() => act({ type: 'study', fieldId: k.id, hours })}
-                      >
-                        Study {hours}h
-                      </button>
-                    ))}
-                  </div>
+                  <ChoiceList
+                    choices={[4, 8].map((hours) => ({
+                      key: String(hours),
+                      label: `Study ${k.name}`,
+                      meta: `${hours} h`,
+                      disabled: busy,
+                      onSelect: () => act({ type: 'study', fieldId: k.id, hours }),
+                    }))}
+                  />
                 )}
               </li>
             )
@@ -68,20 +66,17 @@ export function CraftActions({ state }: { state: GameState }) {
       <div className={c.section}>
         <h3 className={c.heading}>Gather</h3>
         {kinds.length === 0 && <p className={c.note}>You know of nothing to gather here.</p>}
-        <div className={c.buttons}>
-          {kinds.flatMap((kind) =>
-            [2, 8].map((hours) => (
-              <button
-                key={`${kind}-${hours}`}
-                className={c.button}
-                disabled={busy}
-                onClick={() => act({ type: 'gather', kind, hours })}
-              >
-                Gather {kind} · {hours}h
-              </button>
-            )),
+        <ChoiceList
+          choices={kinds.flatMap((kind) =>
+            [2, 8].map((hours) => ({
+              key: `${kind}-${hours}`,
+              label: `Gather ${kind}`,
+              meta: `${hours} h`,
+              disabled: busy,
+              onSelect: () => act({ type: 'gather', kind, hours }),
+            })),
           )}
-        </div>
+        />
       </div>
 
       <div className={c.section}>
@@ -182,32 +177,34 @@ function GearSection({ state }: { state: GameState }) {
           const worn = state.equipped[slot] === g.uid
           return (
             <li key={g.uid}>
-              <RarityText rarity={def.rarity}>{gearLabel(state, g.uid)}</RarityText>{' '}
-              <span className={c.note}>
-                {slot}
-                {worn ? ' · equipped' : ''}
-              </span>
-              <div className={c.buttons}>
-                <button
-                  className={c.button}
-                  disabled={busy}
-                  onClick={() =>
-                    act(worn ? { type: 'unequip', slot } : { type: 'equip', gearUid: g.uid })
-                  }
-                >
-                  {worn ? 'Take off' : 'Equip'}
-                </button>
-                {here.settlement && oreId && g.refine < 10 && (
+              <RarityFrame rarity={def.rarity} title={def.description}>
+                <RarityText rarity={def.rarity}>{gearLabel(state, g.uid)}</RarityText>{' '}
+                <span className={c.note}>
+                  {slot}
+                  {worn ? ' · equipped' : ''}
+                </span>
+                <div className={c.buttons}>
                   <button
                     className={c.button}
                     disabled={busy}
-                    onClick={() => act({ type: 'refine', gearUid: g.uid, oreId })}
+                    onClick={() =>
+                      act(worn ? { type: 'unequip', slot } : { type: 'equip', gearUid: g.uid })
+                    }
                   >
-                    Refine ({refineChance(state, g.uid, oreId)}%
-                    {g.refine >= REFINE_SAFE_LEVEL ? `, may break: ${breakChance(state)}%` : ''})
+                    {worn ? 'Take off' : 'Equip'}
                   </button>
-                )}
-              </div>
+                  {here.settlement && oreId && g.refine < 10 && (
+                    <button
+                      className={c.button}
+                      disabled={busy}
+                      onClick={() => act({ type: 'refine', gearUid: g.uid, oreId })}
+                    >
+                      Refine ({refineChance(state, g.uid, oreId)}%
+                      {g.refine >= REFINE_SAFE_LEVEL ? `, may break: ${breakChance(state)}%` : ''})
+                    </button>
+                  )}
+                </div>
+              </RarityFrame>
             </li>
           )
         })}

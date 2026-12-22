@@ -15,10 +15,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid rgba(0, 229, 255, 0.3);
-  border-radius: 4px;
-  background: rgba(8, 16, 24, 0.82);
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--edge);
+  box-shadow: var(--glow);
+  background: var(--panel);
+  backdrop-filter: blur(var(--panel-blur));
+}
+
+.top strong {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .topPortrait {
@@ -39,51 +48,71 @@
 .bars {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.5rem 1.25rem;
 }
 
 .bar {
   position: relative;
-  width: 130px;
-  height: 1.3rem;
-  border: 1px solid rgba(0, 229, 255, 0.35);
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.5);
-  overflow: hidden;
+  width: 150px;
+  padding-bottom: 5px;
 }
 
 .barFill {
   position: absolute;
-  inset: 0 auto 0 0;
-  opacity: 0.55;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  box-shadow: 0 0 6px currentColor;
+  transition: width var(--motion) var(--ease);
+}
+
+.bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  z-index: -1;
 }
 
 .hp {
-  background: #e04a5a;
+  background: var(--danger);
+  color: var(--danger);
 }
 
 .stamina {
-  background: #3fcf7a;
+  background: var(--success);
+  color: var(--success);
 }
 
 .focus {
-  background: #4a8ee0;
+  background: var(--accent);
+  color: var(--accent);
 }
 
 .barLabel {
-  position: relative;
-  z-index: 1;
-  display: block;
-  padding: 0 0.4rem;
-  font-size: 0.72rem;
-  line-height: 1.3rem;
-  color: #f2fbff;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--quiet);
   white-space: nowrap;
+}
+
+.barLabel :global(*) {
+  color: var(--text);
+  letter-spacing: 0;
 }
 
 .columns {
   display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(320px, 400px);
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(330px, 420px);
   gap: 0.75rem;
   align-items: start;
 }
@@ -150,7 +179,7 @@
     inset: auto 0 0 0;
     z-index: 5;
     padding: 0.25rem 0;
-    background: rgba(5, 8, 12, 0.95);
-    border-top: 1px solid rgba(0, 229, 255, 0.3);
+    background: color-mix(in srgb, var(--bg) 95%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   }
 }

@@ -9,16 +9,18 @@ import { CombatView } from '../game/CombatView'
 import { CraftActions } from '../game/CraftActions'
 import { GrowthActions } from '../game/GrowthActions'
 import { InventoryList } from '../game/InventoryActions'
-import { DestinyPage, PeoplePage } from '../game/JournalView'
+import { Journal } from '../game/JournalView'
 import { pendingChoices } from '../game/words'
 import { PlaceActions } from '../game/PlaceActions'
 import { StoryFeed } from '../game/StoryFeed'
 import { TimeActions } from '../game/TimeActions'
-import { Portrait, WorldBanner } from '../art/Portrait'
+import { Illustration, Portrait, WorldBanner } from '../art/Portrait'
 import { useLifeArt } from '../art/useLifeArt'
+import { FateLayer } from '../system/fate/FateLayer'
 import styles from './GameScreen.module.css'
 
-const TABS = ['Time', 'Place', 'Grow', 'Craft', 'Items', 'Journal', 'People'] as const
+/** People now live in the journal, beside Destiny, Knowledge and the Book of Lives. */
+const TABS = ['Time', 'Place', 'Grow', 'Craft', 'Items', 'Journal'] as const
 type Tab = (typeof TABS)[number]
 
 /** On phones only one pane shows at a time. */
@@ -40,7 +42,10 @@ function Bar({
   return (
     <div className={styles.bar} title={`${label} ${value}/${max}`}>
       <span className={styles.barLabel}>
-        {label} {value}/{max}
+        {label}{' '}
+        <span className={c.num}>
+          {value}/{max}
+        </span>
       </span>
       <span className={`${styles.barFill} ${styles[kind]}`} style={{ width: `${pct}%` }} />
     </div>
@@ -90,7 +95,7 @@ export function GameScreen({ state, onEnd }: { state: GameState; onEnd: () => vo
   const art = useLifeArt(state.runId)
 
   const actions = state.combat ? (
-    <CombatView state={state} />
+    <CombatView state={state} portrait={art.portrait} />
   ) : (
     <SystemWindow title="ACTIONS">
       <nav className={c.tabs}>
@@ -110,58 +115,77 @@ export function GameScreen({ state, onEnd }: { state: GameState; onEnd: () => vo
       {tab === 'Grow' && <GrowthActions state={state} />}
       {tab === 'Craft' && <CraftActions state={state} />}
       {tab === 'Items' && <InventoryList state={state} />}
-      {tab === 'Journal' && <DestinyPage state={state} />}
-      {tab === 'People' && <PeoplePage state={state} />}
+      {tab === 'Journal' && <Journal state={state} waiting={choices.length > 0} />}
     </SystemWindow>
   )
 
   return (
-    <div className={`${styles.screen} ${styles[`show${pane}`]}`}>
-      <TopBar state={state} portrait={art.portrait} />
-      <div className={styles.columns}>
-        <aside className={`${styles.pane} ${styles.status}`}>
-          <div className={styles.portraitRow}>
-            <Portrait url={art.portrait} painting={art.paintingPortrait} size="large" />
-          </div>
-          <StatusWindow state={state} />
-        </aside>
-        <main className={`${styles.pane} ${styles.story}`}>
-          {dead && (
-            <div className={c.callout}>
-              <p className={c.lead}>
-                You died {state.life.causeOfDeath}, at {Math.floor(ageInYears(state))}.
-              </p>
-              <button className={`${c.button} ${c.primary}`} onClick={onEnd}>
-                Read how your life is remembered
-              </button>
+    <FateLayer state={state}>
+      <div className={`${styles.screen} ${styles[`show${pane}`]}`}>
+        <TopBar state={state} portrait={art.portrait} />
+        <div className={styles.columns}>
+          <aside className={`${styles.pane} ${styles.status}`}>
+            <div className={styles.portraitRow}>
+              <Portrait
+                url={art.portrait}
+                painting={art.paintingPortrait}
+                failed={art.failed}
+                size="large"
+              />
             </div>
-          )}
-          {!dead && interrupt && <p className={c.callout}>{interrupt.title}</p>}
-          {!dead && choices.length > 0 && tab !== 'Journal' && !state.combat && (
-            <div className={c.callout}>
-              <p className={c.lead}>Fate asks something of you.</p>
-              <button className={c.button} onClick={() => (setTab('Journal'), setPane('Act'))}>
-                Open the journal
-              </button>
-            </div>
-          )}
-          {error && <p className={c.error}>{error}</p>}
-          <WorldBanner url={art.world} name={state.world.name} />
-          <StoryFeed state={state} />
-        </main>
-        <section className={`${styles.pane} ${styles.act}`}>{!dead && actions}</section>
+            {(art.severance || art.paintingSeverance) && (
+              <Illustration
+                url={art.severance}
+                state={art.paintingSeverance ? 'painting' : art.failed ? 'failed' : 'empty'}
+                format="tall"
+                label="The moment fate broke"
+              />
+            )}
+            <StatusWindow state={state} />
+          </aside>
+          <main className={`${styles.pane} ${styles.story}`}>
+            {dead && (
+              <div className={c.callout}>
+                <p className={c.lead}>
+                  You died {state.life.causeOfDeath}, at {Math.floor(ageInYears(state))}.
+                </p>
+                <button className={`${c.button} ${c.primary}`} onClick={onEnd}>
+                  Read how your life is remembered
+                </button>
+              </div>
+            )}
+            {!dead && interrupt && <p className={`${c.callout} ${c.fate}`}>{interrupt.title}</p>}
+            {!dead && choices.length > 0 && tab !== 'Journal' && !state.combat && (
+              <div className={`${c.callout} ${c.fate}`}>
+                <p className={c.lead}>Fate asks something of you.</p>
+                <button className={c.button} onClick={() => (setTab('Journal'), setPane('Act'))}>
+                  Open the journal
+                </button>
+              </div>
+            )}
+            {error && <p className={c.error}>{error}</p>}
+            <WorldBanner
+              url={art.world}
+              name={state.world.name}
+              painting={art.paintingWorld}
+              failed={art.failed || art.off}
+            />
+            <StoryFeed state={state} />
+          </main>
+          <section className={`${styles.pane} ${styles.act}`}>{!dead && actions}</section>
+        </div>
+        <nav className={styles.paneBar}>
+          {PANES.map((p) => (
+            <button
+              key={p}
+              className={`${c.tab} ${p === pane ? c.tabActive : ''}`}
+              onClick={() => setPane(p)}
+            >
+              {p === 'Act' && state.combat ? 'Fight' : p}
+            </button>
+          ))}
+        </nav>
       </div>
-      <nav className={styles.paneBar}>
-        {PANES.map((p) => (
-          <button
-            key={p}
-            className={`${c.tab} ${p === pane ? c.tabActive : ''}`}
-            onClick={() => setPane(p)}
-          >
-            {p === 'Act' && state.combat ? 'Fight' : p}
-          </button>
-        ))}
-      </nav>
-    </div>
+    </FateLayer>
   )
 }

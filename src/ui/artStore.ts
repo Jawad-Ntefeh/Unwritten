@@ -7,14 +7,14 @@ import {
   loadArtSettings,
   saveArtSettings,
   syncArt,
-  type ArtAspect,
+  type ArtFormat,
   type ArtMoment,
   type ArtRecord,
   type ArtSettings,
   type ArtStore,
   type ImageProvider,
 } from '../ai/art'
-import { AiError, type WorldBible } from '../ai'
+import { AiError, type StoryTone, type WorldBible } from '../ai'
 import { slotProblem } from '../ai/providers/slots'
 import type { NormalizedImage } from '../ai/providers/image'
 import type { GameState } from '../engine'
@@ -60,9 +60,11 @@ export interface ArtStoreDeps {
   store: ArtStore
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null
   loadProvider: ImageProviderLoader
-  shrink: (image: NormalizedImage, aspect: ArtAspect) => Promise<string>
+  shrink: (image: NormalizedImage, format: ArtFormat) => Promise<string>
   /** The World Bible of a run, if the Story AI has written one. */
   bible: (runId: string) => WorldBible | null
+  /** The story tone (Grim darkens the pictures). */
+  tone?: () => StoryTone
 }
 
 export function createArtStore(deps: ArtStoreDeps) {
@@ -102,8 +104,8 @@ export function createArtStore(deps: ArtStoreDeps) {
         await syncArt(state, {
           store: deps.store,
           provider: await deps.loadProvider(settings),
-          style: settings.style,
           bible: deps.bible(state.runId),
+          tone: deps.tone?.(),
           shrink: deps.shrink,
           signal: abort.signal,
           onPaint: (moment) => {
@@ -222,6 +224,7 @@ export function getArtStore(): ArtStoreApi {
     loadProvider: loadImageProvider,
     shrink: shrinkImage,
     bible: (runId) => (story.getState().runId === runId ? story.getState().bible : null),
+    tone: () => story.getState().settings.tone,
   })
   appArt = art
   const game = getGameStore()

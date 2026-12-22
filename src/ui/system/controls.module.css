@@ -1,20 +1,25 @@
 /* Shared controls for System windows: buttons, fields, lists and notes. */
 
 .button {
-  background: rgba(0, 229, 255, 0.08);
-  border: 1px solid rgba(0, 229, 255, 0.45);
-  border-radius: 3px;
-  color: #c9f7ff;
-  padding: 0.4rem 0.7rem;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 0;
+  color: var(--text);
+  padding: 0.4rem 0.75rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
   cursor: pointer;
   text-align: left;
+  transition:
+    background var(--motion) var(--ease),
+    border-color var(--motion) var(--ease);
 }
 
-.button:hover:not(:disabled) {
-  background: rgba(0, 229, 255, 0.18);
-  box-shadow: 0 0 8px rgba(0, 229, 255, 0.25);
+.button:hover:not(:disabled),
+.button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--accent);
 }
 
 .button:disabled {
@@ -23,16 +28,16 @@
 }
 
 .primary {
-  background: rgba(0, 229, 255, 0.2);
-  border-color: rgba(0, 229, 255, 0.8);
-  color: #eafdff;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 80%, transparent);
+  color: var(--text);
   font-weight: 600;
 }
 
 .danger {
-  border-color: rgba(255, 80, 80, 0.6);
-  color: #ffb3b3;
-  background: rgba(255, 60, 60, 0.08);
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
 
 .buttons {
@@ -54,19 +59,19 @@
   flex-direction: column;
   gap: 0.2rem;
   margin-bottom: 0.4rem;
-  color: #7fa9b5;
-  font-size: 0.8rem;
+  color: var(--quiet);
+  font-size: 0.85rem;
 }
 
 .field input,
 .field select {
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(0, 229, 255, 0.3);
-  border-radius: 3px;
-  color: #e6fbff;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 0;
+  color: var(--text);
   padding: 0.4rem 0.5rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   min-width: 0;
 }
 
@@ -75,7 +80,7 @@
   align-items: center;
   gap: 0.4rem;
   margin: 0.4rem 0;
-  color: #b8dce6;
+  color: var(--text);
   font-size: 0.85rem;
 }
 
@@ -88,12 +93,13 @@
 }
 
 .heading {
-  margin: 0 0 0.45rem;
-  font-size: 0.72rem;
+  margin: 0 0 0.4rem;
+  font-family: var(--font-head);
+  font-size: 0.85rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #7fdcef;
+  color: var(--accent);
 }
 
 .list {
@@ -114,8 +120,8 @@
 }
 
 .note {
-  color: #7d9ea8;
-  font-size: 0.78rem;
+  color: var(--quiet);
+  font-size: 0.85rem;
 }
 
 .lead {
@@ -123,29 +129,69 @@
 }
 
 .error {
-  color: #ff8f8f;
+  color: var(--danger);
 }
 
 .pass {
-  color: #8fffb0;
+  color: var(--success);
 }
 
 .callout {
   margin: 0 0 0.75rem;
   padding: 0.55rem 0.75rem;
-  border-left: 2px solid #ffd36b;
-  background: rgba(255, 211, 107, 0.06);
-  color: #ffe9b8;
+  border-left: 2px solid var(--accent);
+  background: var(--panel);
+  color: var(--text);
+  animation: rise-in var(--motion) var(--ease) both;
+}
+
+/* Fate prompts: at Correction and Fracture their edge pulses red-gold. */
+.fate {
+  font-style: italic;
+}
+:global(html[data-fate='2']) .fate,
+:global(html[data-fate='3']) .fate {
+  animation:
+    rise-in var(--motion) var(--ease) both,
+    fate-pulse 2.4s ease-in-out infinite;
+}
+@keyframes fate-pulse {
+  0%,
+  100% {
+    border-left-color: var(--fate-red);
+    box-shadow: -2px 0 10px color-mix(in srgb, var(--fate-red) 35%, transparent);
+  }
+  50% {
+    border-left-color: var(--fate-gold);
+    box-shadow: -2px 0 14px color-mix(in srgb, var(--fate-gold) 40%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-fate='2']) .fate,
+  :global(html[data-fate='3']) .fate {
+    animation: none;
+    border-left: 2px solid var(--fate-red);
+    border-right: 2px solid #fff;
+  }
+}
+:global(html[data-motion='reduced'][data-fate='2']) .fate,
+:global(html[data-motion='reduced'][data-fate='3']) .fate {
+  animation: none;
+  border-left: 2px solid var(--fate-red);
+  border-right: 2px solid #fff;
 }
 
 .badge {
   display: inline-block;
   margin-left: 0.4rem;
   padding: 0 0.35rem;
-  border: 1px solid rgba(0, 229, 255, 0.4);
-  border-radius: 2px;
-  font-size: 0.7rem;
-  color: #9ff3ff;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 
 .tabs {
@@ -153,25 +199,31 @@
   flex-wrap: wrap;
   gap: 0.25rem;
   margin-bottom: 0.75rem;
-  border-bottom: 1px solid rgba(0, 229, 255, 0.2);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .tab {
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
-  color: #7fa9b5;
+  color: var(--quiet);
   padding: 0.35rem 0.6rem;
-  font: inherit;
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
 }
 
+.tab:hover,
+.tab:focus-visible {
+  color: var(--text);
+}
+
 .tabActive {
-  color: #e6fbff;
-  border-bottom-color: #00e5ff;
+  color: var(--text);
+  border-bottom-color: var(--accent);
 }
 
 .facts {
@@ -179,11 +231,16 @@
   grid-template-columns: max-content 1fr;
   gap: 0.2rem 0.75rem;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .facts dt {
-  color: #7fa9b5;
+  color: var(--quiet);
 }
 
 .facts dd {

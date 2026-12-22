@@ -1,0 +1,175 @@
+/* Fate glitches (docs/ART_BIBLE.md). Only for fate pressure and Unwritten. */
+
+.glitch {
+  position: relative;
+  display: inline-block;
+}
+
+/* Correction: [DESTINY] flickers behind the header. */
+.ghost {
+  position: absolute;
+  inset: 0 auto auto 0;
+  color: #fff;
+  opacity: 0.35;
+  transform: translate(2px, -1px);
+  filter: blur(0.3px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Reduced motion: a still monochrome marker in place of the glitch. */
+.marker {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.4em;
+  vertical-align: middle;
+  background: linear-gradient(90deg, #fff 50%, #000 50%);
+  outline: 1px solid #fff;
+}
+
+/* Unwritten item lines: partly corrupted until hovered or tapped. */
+.corrupted {
+  font-family: var(--font-mono);
+  cursor: help;
+  color: #d8d8d8;
+}
+
+/* Fracture: brief horizontal tear lines. */
+.tears {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.tears span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #fff 20%, #000 50%, #fff 80%, transparent);
+  mix-blend-mode: difference;
+  animation: tear 220ms steps(3) both;
+}
+@keyframes tear {
+  0% {
+    opacity: 1;
+    transform: translateX(-6px) scaleY(2);
+  }
+  60% {
+    opacity: 0.8;
+    transform: translateX(8px);
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* ---------- Severance ---------- */
+
+.severance {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: grayscale(1) contrast(1.15);
+  animation: freeze 380ms steps(2) both;
+  cursor: default;
+}
+
+@keyframes freeze {
+  from {
+    backdrop-filter: none;
+    background: transparent;
+  }
+}
+
+.crack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  filter: drop-shadow(0 0 4px #fff);
+  animation: crack 700ms 400ms ease-out forwards;
+}
+.crack path {
+  stroke-width: 1.5px;
+  /* Not inherited: set on the paths so the lines stay thin at any size. */
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes crack {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.severancePanel {
+  position: relative;
+  padding: 1.5rem 2rem;
+  min-width: min(420px, 90vw);
+  text-align: center;
+  background: #000;
+  border: 1px solid #fff;
+  outline: 1px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 4px;
+  animation: rise-in var(--motion) var(--ease) 900ms both;
+}
+
+.severanceHeader {
+  margin: 0 0 0.5rem;
+  min-height: 1.3em;
+  font-size: 1.8rem;
+  color: #fff;
+}
+
+.caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.9em;
+  margin-left: 0.1em;
+  vertical-align: -0.05em;
+  background: #fff;
+}
+
+.severanceText {
+  margin: 0 0 1rem;
+  color: #fff;
+}
+
+.severanceGo {
+  margin: 0;
+  padding: 0.35rem 1rem;
+  font: inherit;
+  font-family: var(--font-head);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  color: #fff;
+  background: transparent;
+  border: 1px solid #fff;
+  cursor: pointer;
+  opacity: 0;
+}
+.severanceGo.ready {
+  opacity: 1;
+  transition: opacity var(--motion);
+}
+
+/* Reduced motion: the event as a still picture. */
+.still,
+.still .crack,
+.still .severancePanel {
+  animation: none;
+}
+.still .crack {
+  stroke-dashoffset: 0;
+}

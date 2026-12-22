@@ -14,9 +14,9 @@
 
 .field select {
   background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(0, 229, 255, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: 3px;
-  color: #e6fbff;
+  color: var(--text);
   padding: 0.35rem 0.4rem;
   font: inherit;
 }
@@ -38,7 +38,7 @@
 }
 
 .oddsTable th {
-  color: #7fa9b5;
+  color: var(--quiet);
   font-weight: 500;
 }
 
@@ -52,7 +52,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #7fdcef;
+  color: var(--accent);
 }
 
 .facts {
@@ -63,7 +63,7 @@
 }
 
 .facts dt {
-  color: #7fa9b5;
+  color: var(--quiet);
 }
 
 .facts dd {
@@ -90,30 +90,30 @@
   flex-direction: column;
   gap: 0.2rem;
   margin-bottom: 0.4rem;
-  color: #7fa9b5;
+  color: var(--quiet);
 }
 
 .field input {
   background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(0, 229, 255, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: 3px;
-  color: #e6fbff;
+  color: var(--text);
   padding: 0.35rem 0.5rem;
   font: inherit;
 }
 
 .button {
-  background: rgba(0, 229, 255, 0.08);
-  border: 1px solid rgba(0, 229, 255, 0.45);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: 3px;
-  color: #c9f7ff;
+  color: var(--text);
   padding: 0.35rem 0.6rem;
   font: inherit;
   cursor: pointer;
 }
 
 .button:hover:not(:disabled) {
-  background: rgba(0, 229, 255, 0.18);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .button:disabled {
@@ -122,9 +122,9 @@
 }
 
 .danger {
-  border-color: rgba(255, 80, 80, 0.6);
-  color: #ffb3b3;
-  background: rgba(255, 60, 60, 0.08);
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
 
 .list {
@@ -143,11 +143,11 @@
 .logMeta {
   display: block;
   font-size: 0.72rem;
-  color: #6d8f99;
+  color: var(--quiet);
 }
 
 .mono {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.78rem;
   overflow-wrap: anywhere;
 }
@@ -161,22 +161,22 @@
 }
 
 .error {
-  color: #ff8f8f;
+  color: var(--danger);
 }
 
 .pass {
-  color: #8fffb0;
+  color: var(--success);
 }
 
 .interrupt {
   margin: 0.75rem 0 0;
   padding: 0.4rem 0.6rem;
-  border-left: 2px solid #ffd36b;
-  color: #ffe3a3;
+  border-left: 2px solid var(--fate);
+  color: var(--fate);
 }
 
 .note {
-  color: #6d8f99;
+  color: var(--quiet);
   font-size: 0.75rem;
 }
 
@@ -198,7 +198,7 @@
   flex-direction: column;
   gap: 0.3rem;
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .badge {
@@ -206,7 +206,7 @@
   padding: 0 0.35rem;
   border: 1px solid rgba(111, 224, 138, 0.6);
   border-radius: 3px;
-  color: #8fffb0;
+  color: var(--success);
   font-size: 0.7rem;
 }
 
@@ -215,7 +215,7 @@
   align-items: center;
   gap: 0.4rem;
   margin: 0.4rem 0;
-  color: #b8dce6;
+  color: var(--text);
 }
 
 .bars {
@@ -243,7 +243,7 @@
 
 .barTrack {
   height: 0.55rem;
-  background: rgba(0, 229, 255, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -251,12 +251,12 @@
 .barFill {
   display: block;
   height: 100%;
-  background: rgba(0, 229, 255, 0.6);
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .barValue {
   text-align: right;
-  color: #7fa9b5;
+  color: var(--quiet);
 }
 
 .table {
@@ -270,7 +270,7 @@
 .table td {
   padding: 0.15rem 0.3rem;
   text-align: right;
-  border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .table th:first-child,
@@ -279,6 +279,6 @@
 }
 
 .table th {
-  color: #7fa9b5;
+  color: var(--quiet);
   font-weight: normal;
 }

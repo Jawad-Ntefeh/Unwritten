@@ -1,0 +1,143 @@
+/* Shared layout for the game panes: item slots, combat. */
+
+.slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.slotHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.qty {
+  margin-left: 0.4rem;
+  color: var(--quiet);
+  font-size: 0.85rem;
+}
+
+/* ---------- Combat ---------- */
+
+.turns {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.turn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, var(--bg));
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+.turn:first-child {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.turnYou {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+
+.turn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.enemies {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.enemy {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: color-mix(in srgb, var(--danger) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  cursor: pointer;
+}
+
+.enemy:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.targeted {
+  border-color: var(--danger);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--danger) 25%, transparent);
+}
+
+.enemyHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+/* The action grid, between the enemies and the player. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.move {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-height: 3rem;
+}
+
+.moveMeta {
+  font-size: 0.75rem;
+  color: var(--quiet);
+}
+
+.items {
+  margin-bottom: 0.75rem;
+}
+
+.items summary {
+  cursor: pointer;
+}
+
+.player {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.pool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  font-size: 0.85rem;
+}

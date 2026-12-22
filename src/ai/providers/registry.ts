@@ -156,8 +156,9 @@ export const PROVIDERS: readonly ProviderDef[] = [
           required: true,
           default: '1024x1536',
           options: [
-            { value: '1024x1536', label: '1024×1536 / 1536×1024' },
-            { value: '768x1024', label: '768×1024 / 1024×768' },
+            { value: '1024x1536', label: '1024×1536 / 1536×1024 / 1024×1024' },
+            { value: '832x1216', label: '832×1216 / 1216×832 / 832×832' },
+            { value: '768x1024', label: '768×1024 / 1024×768 / 768×768' },
             { value: '1024x1024', label: '1024×1024 (square)' },
           ],
         },
