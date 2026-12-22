@@ -209,3 +209,11 @@
   color: #8fffb0;
   font-size: 0.7rem;
 }
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+  color: #b8dce6;
+}

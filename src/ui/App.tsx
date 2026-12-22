@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { DebugPanel } from '../debug/DebugPanel'
 import { useHashFlag } from '../debug/useHashFlag'
 import { getGameStore } from './gameStore'
+import { getStoryStore } from './storyStore'
 import { HomeScreen } from './HomeScreen'
 
 /**
@@ -13,6 +14,7 @@ export function App() {
 
   useEffect(() => {
     void getGameStore().getState().init()
+    getStoryStore()
   }, [])
 
   return (
