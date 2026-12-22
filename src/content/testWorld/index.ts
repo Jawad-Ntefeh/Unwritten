@@ -1,5 +1,10 @@
 import type { WorldRules } from '../../engine'
 import {
+  FANTASY_OMENS,
+  FANTASY_THREADS,
+  FANTASY_UNWRITTEN_ITEMS,
+} from '../genres/lowFantasy/destiny'
+import {
   FANTASY_CRAFT_ITEMS,
   FANTASY_KNOWLEDGE,
   FANTASY_RECIPES,
@@ -49,7 +54,9 @@ export const TEST_WORLD: WorldRules = {
   resources: FANTASY_RESOURCES,
   npcNames: FANTASY_NPC_NAMES,
   allowCompanions: true,
-  items: [...FANTASY_ITEMS, ...FANTASY_CRAFT_ITEMS],
+  items: [...FANTASY_ITEMS, ...FANTASY_CRAFT_ITEMS, ...FANTASY_UNWRITTEN_ITEMS],
+  threads: FANTASY_THREADS,
+  omens: FANTASY_OMENS,
   knowledge: FANTASY_KNOWLEDGE,
   recipes: FANTASY_RECIPES,
   studyBonusKinds: FANTASY_STUDY_BONUS_KINDS,
@@ -219,3 +226,6 @@ export const TEST_WORLD: WorldRules = {
     },
   ],
 }
+
+/** The test world with no Fate Threads, for tests of other systems (no fated interruptions). */
+export const TEST_WORLD_UNFATED: WorldRules = { ...TEST_WORLD, threads: [] }

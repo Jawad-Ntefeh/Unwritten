@@ -48,6 +48,15 @@ import {
   study,
   unequip,
 } from './crafting'
+import {
+  addDefiance,
+  chooseFate,
+  evaluateDestiny,
+  fateSeasonTick,
+  openThread,
+  requireChoice,
+  weaveDestiny,
+} from './destiny'
 import { arrive, locationById, requireTravel, revealRoutes, visit } from './navigation'
 import {
   dismiss,
@@ -143,6 +152,8 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
     equipped: { weapon: null, armor: null },
     nextGearId: 0,
     knowledge: Object.fromEntries(world.knowledge.map((k) => [k.id, { level: 0, xp: 0 }])),
+    destiny: { threads: [], defiance: 0, pattern: {}, stage: 'None', unwritten: false },
+    deeds: { maxTierDefeated: 0, bestCraft: null },
     combat: null,
     scheduled: [],
     nextEventId: 0,
@@ -157,6 +168,7 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
   populateWorld(state, streams.get('npc'))
   fillPools(state)
   for (const { itemId, qty } of world.startingItems) addItem(state, itemId, qty)
+  weaveDestiny(state, streams.get('destiny'))
   const step = new Step(state, streams)
   step.log('birth', `You are born in ${world.name}. ${formatDate(birthTime, cal)}.`)
   step.log('talent', `[INNATE TALENT] ${talent.name} [${talent.rarity}]. ${talent.description}`)
@@ -317,6 +329,17 @@ function applyActionUnchecked(state: GameState, action: Action): StepResult {
       step.log('system', `[debug] ${def.name} set to ${k.level}.`)
       break
     }
+    case 'fate/choose': {
+      requireChoice(state, action.threadId, action.optionId)
+      step.advanceTo(step.state.clock + 1, false)
+      chooseFate(step, action.threadId, action.optionId)
+      break
+    }
+    case 'debug/defiance': {
+      addDefiance(step.state, action.amount, [])
+      step.log('system', `[debug] Defiance ${action.amount >= 0 ? '+' : ''}${action.amount}.`)
+      break
+    }
     case 'useItem': {
       requireUsable(state, action.itemId)
       step.advanceTo(step.state.clock + 1, false)
@@ -473,6 +496,7 @@ class Step implements StepContext {
       this.setClock(Math.max(this.state.clock, next.at))
       const prefix = next.kind === 'fated' ? 'Fate stirs' : 'Event'
       this.log(next.kind === 'fated' ? 'fated' : 'event', `${prefix}: ${next.title}`)
+      if (next.threadId) openThread(this, next.threadId)
       if (next.interrupts && interruptible) {
         this.interruptedBy = next
         return next
@@ -516,6 +540,7 @@ class Step implements StepContext {
     for (let b = firstBoundary; b <= time; b += seasonLength) {
       this.state.clock = b
       npcSeasonTick(this)
+      fateSeasonTick(this)
     }
     this.state.clock = time
     // Recovery: one step per whole hour boundary crossed.
@@ -538,6 +563,7 @@ class Step implements StepContext {
     if (this.state.life.alive) {
       evaluateTitles(this)
       revealRoutes(this)
+      evaluateDestiny(this)
       clampPools(this.state)
     }
     this.state.rng = this.streams.snapshot()

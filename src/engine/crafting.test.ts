@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEST_WORLD } from '../content/testWorld'
+import { TEST_WORLD, TEST_WORLD_UNFATED } from '../content/testWorld'
 import type { Action } from './actions'
 import { itemCount } from './body'
 import { derivedStats, effectiveStat } from './character'
@@ -33,7 +33,7 @@ function adult(seed = 'craft', at = 'ashmere'): GameState {
   let base = primeCache.get(seed)
   if (!base) {
     base = act(
-      createRun({ runId: 'r', seed, world: TEST_WORLD }),
+      createRun({ runId: 'r', seed, world: TEST_WORLD_UNFATED }),
       { type: 'skip', seasons: 40 },
       { type: 'skip', seasons: 40 },
       { type: 'skip', seasons: 20 },
@@ -89,7 +89,7 @@ describe('knowledge', () => {
   })
 
   it('every field starts at 0', () => {
-    const s = createRun({ runId: 'r', seed: 'k', world: TEST_WORLD })
+    const s = createRun({ runId: 'r', seed: 'k', world: TEST_WORLD_UNFATED })
     expect(Object.keys(s.knowledge).sort()).toEqual(TEST_WORLD.knowledge.map((k) => k.id).sort())
     expect(Object.values(s.knowledge).every((k) => k.level === 0 && k.xp === 0)).toBe(true)
   })
@@ -379,7 +379,7 @@ describe('gear and refining', () => {
 
 describe('saves and determinism', () => {
   it('round-trips and replays', () => {
-    const start = { runId: 'r', seed: 'craft-replay', world: TEST_WORLD }
+    const start = { runId: 'r', seed: 'craft-replay', world: TEST_WORLD_UNFATED }
     const actions: Action[] = [
       { type: 'skip', seasons: 40 },
       { type: 'skip', seasons: 30 },

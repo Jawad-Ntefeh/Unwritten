@@ -1,4 +1,5 @@
 import { CHAPTER_PROFILES, chapterIndex } from './chapters'
+import { fateLuckPenalty, unwrittenWeight } from './destiny'
 import { injuryDef } from './injuries'
 import { rarityAtLeast, rarityIndex, rollRarity, type Rarity } from './rarity'
 import type { Rng, RngStreams } from './rng'
@@ -156,7 +157,8 @@ function flatBonus(state: GameState, stat: CoreStat): number {
     (sum, i) => sum + (injuryDef(i.id).stats[stat] ?? 0),
     0,
   )
-  return mods + injuries
+  const fate = stat === 'Luck' ? fateLuckPenalty(state) : 0
+  return mods + injuries + fate
 }
 
 /** Stat as used by every rule: base + trained + bonuses, scaled by age for physical stats. */
@@ -340,6 +342,7 @@ export function awaken(ctx: StepContext): void {
     category: 'skill',
     luck: effectiveStat(state, 'Luck'),
     pity: state.pity.skill ?? 0,
+    unwrittenWeight: unwrittenWeight(state),
   })
   state.pity.skill = roll.pity
   state.character.awakened = true

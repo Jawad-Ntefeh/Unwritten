@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createRun,
   generateWorld,
   RARITIES,
   rarityIndex,
@@ -202,6 +203,32 @@ describe.each(WORLDS.map((w) => [w.id, w] as const))('content: %s', (_id, world)
         outputs.some((o) => o!.rarity === 'Common'),
         r.id,
       ).toBe(true)
+    }
+  })
+
+  it('fate threads are well formed and refer to things that exist', () => {
+    const ids = world.threads.map((t) => t.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const t of world.threads) {
+      expect(t.window[0], t.id).toBeLessThanOrEqual(t.window[1])
+      const c = t.condition
+      if (c.kind === 'knowledge' && c.fieldId !== '*')
+        expect(world.knowledge.map((k) => k.id)).toContain(c.fieldId)
+      if (c.kind === 'reputation' && c.factionId !== '*')
+        expect(world.factions.map((f) => f.id)).toContain(c.factionId)
+      if (t.choice) {
+        const opts = t.choice.options.map((o) => o.id)
+        expect(new Set(opts).size, t.id).toBe(opts.length)
+      }
+    }
+    for (const o of world.omens) expect(o.stage).not.toBe('None')
+  })
+
+  it('every life gets at least 4 threads', () => {
+    for (const seed of ['a', 'b', 'c']) {
+      expect(createRun({ runId: 'r', seed, world }).destiny.threads.length).toBeGreaterThanOrEqual(
+        4,
+      )
     }
   })
 })

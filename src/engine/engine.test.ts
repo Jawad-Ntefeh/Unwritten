@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEST_WORLD } from '../content/testWorld'
+import { TEST_WORLD, TEST_WORLD_UNFATED } from '../content/testWorld'
 import type { Action } from './actions'
 import { ageInYears, applyAction, createRun, InvalidActionError, replay } from './engine'
 import { hashValue } from './hash'
@@ -12,7 +12,7 @@ import {
   toCalendarDate,
 } from './time'
 
-const options = { runId: 'run-1', seed: 'engine-test', world: TEST_WORLD }
+const options = { runId: 'run-1', seed: 'engine-test', world: TEST_WORLD_UNFATED }
 const cal = TEST_WORLD.calendar
 
 function run(state: GameState, actions: Action[]): GameState {

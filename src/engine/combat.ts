@@ -12,6 +12,7 @@ import {
   type StepContext,
 } from './character'
 import { gearBonus } from './crafting'
+import { addDefiance, unwrittenWeight } from './destiny'
 import { INJURY_CHANCE, INJURY_HP_PERCENT } from './injuries'
 import { rollRarity } from './rarity'
 import type { CombatState, EnemyDef, GameState, SkillDef } from './state'
@@ -325,6 +326,7 @@ export function combatFlee(ctx: StepContext): void {
   const rng = ctx.streams.get('combat')
   if (rng.int(1, 100) <= fleeChance(state)) {
     ctx.log('combat', 'You break away and escape.')
+    addDefiance(state, 1, ['flight'])
     state.combat = null
     return
   }
@@ -365,6 +367,7 @@ export function combatTalk(ctx: StepContext): void {
   const rng = ctx.streams.get('combat')
   if (rng.int(1, 100) <= talkDownChance(state)) {
     ctx.log('combat', 'Your words reach them. They lower their weapons and let you go.')
+    addDefiance(state, 0, ['mercy'])
     state.combat = null
     return
   }
@@ -407,6 +410,12 @@ function victory(ctx: StepContext): boolean {
   const combat = state.combat!
   if (combat.enemies.some((e) => e.hp > 0)) return false
   ctx.log('combat', '[VICTORY] The fight is over.')
+  for (const e of combat.enemies) {
+    state.deeds.maxTierDefeated = Math.max(
+      state.deeds.maxTierDefeated,
+      enemyDef(state, e.defId).tier,
+    )
+  }
   const rng = ctx.streams.get('loot')
   for (const e of combat.enemies) {
     const def = enemyDef(state, e.defId)
@@ -415,9 +424,15 @@ function victory(ctx: StepContext): boolean {
       category: 'loot',
       luck: effectiveStat(state, 'Luck'),
       pity: state.pity.loot ?? 0,
+      unwrittenWeight: unwrittenWeight(state),
     })
     state.pity.loot = roll.pity
-    const pool = def.drops.map((id) => itemDef(state, id))
+    // Things beyond fate can drop from anything, but only for the Unwritten roll.
+    const unwritten = state.world.items.filter((i) => i.rarity === 'Unwritten')
+    const pool =
+      roll.rarity === 'Unwritten' && unwritten.length > 0
+        ? unwritten
+        : def.drops.map((id) => itemDef(state, id))
     const item = pickByRarity(pool, roll.rarity, rng)
     if (!item) continue
     addItem(state, item.id)

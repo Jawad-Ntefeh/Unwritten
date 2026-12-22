@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import {
   ageInYears,
+  destinyOutcome,
+  fallbackEnding,
   effectiveStat,
   formatDate,
   generateWorld,
@@ -21,6 +23,7 @@ import { SystemWindow } from '../ui/system/SystemWindow'
 import styles from './DebugPanel.module.css'
 import { CombatWindow, InventoryWindow } from './CombatPanel'
 import { CraftingPanel } from './CraftingPanel'
+import { FateInspector, JournalWindow } from './DestinyPanel'
 import { GrowthControls } from './GrowthControls'
 import { WorldPanel } from './WorldPanel'
 import { GENRES } from '../content/genres'
@@ -66,6 +69,7 @@ export function DebugPanel() {
         {status === 'none' && <NewRun />}
         {status === 'active' && state && <ActiveRun state={state} />}
       </SystemWindow>
+      {status === 'active' && state && <JournalWindow state={state} />}
       {status === 'active' && state && <InventoryWindow state={state} />}
       {status === 'active' && state && <CraftingPanel state={state} />}
       {status === 'active' && state && <StatusWindow state={state} />}
@@ -190,8 +194,9 @@ function ActiveRun({ state }: { state: GameState }) {
       {!state.life.alive && (
         <p className={styles.error}>
           This life has ended: {state.life.causeOfDeath} (
-          {formatDate(state.life.deathTime ?? state.clock, cal)}, age {Math.floor(age)}). Nothing
-          more can be done; abandon it to start again.
+          {formatDate(state.life.deathTime ?? state.clock, cal)}, age {Math.floor(age)}). Ending:{' '}
+          {destinyOutcome(state).type}. {fallbackEnding(state)} Nothing more can be done; abandon it
+          to start again.
         </p>
       )}
 
@@ -217,6 +222,7 @@ function ActiveRun({ state }: { state: GameState }) {
 
       <GrowthControls state={state} />
       <FateControls />
+      <FateInspector state={state} />
 
       <div className={styles.section}>
         <h3>Pending events ({state.scheduled.length})</h3>

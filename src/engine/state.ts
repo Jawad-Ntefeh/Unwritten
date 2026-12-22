@@ -18,7 +18,7 @@ import {
  */
 
 /** Bump whenever GameState changes shape. Older saves cannot be continued. */
-export const SAVE_SCHEMA_VERSION = 5
+export const SAVE_SCHEMA_VERSION = 6
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 export const RngStateSchema = z.tuple([uint32, uint32, uint32, uint32])
@@ -206,6 +206,56 @@ export const RecipeDefSchema = z.object({
 })
 export type RecipeDef = z.infer<typeof RecipeDefSchema>
 
+/** What a Fate Thread asks of a life. `'*'` ids are resolved at birth. */
+export const FateConditionSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('visitKind'), locationKind: z.string().min(1) }),
+  z.object({
+    kind: z.literal('skillLevel'),
+    level: z.number().int().min(1),
+    category: SkillCategorySchema.optional(),
+  }),
+  z.object({ kind: z.literal('reputation'), factionId: z.string().min(1), min: z.number().int() }),
+  z.object({ kind: z.literal('defeatTier'), tier: z.number().int().min(1) }),
+  z.object({ kind: z.literal('knowledge'), fieldId: z.string().min(1), level: z.number().int() }),
+  z.object({ kind: z.literal('companions'), count: z.number().int().min(1) }),
+  z.object({ kind: z.literal('craftRarity'), rarity: RaritySchema }),
+])
+export type FateCondition = z.infer<typeof FateConditionSchema>
+
+export const FateChoiceOptionSchema = z.object({
+  id: z.string().min(1),
+  text: z.string().min(1),
+  /** What the choice does to the thread: keep to it, leave it open, or cut it. */
+  outcome: z.enum(['embrace', 'defer', 'refuse']),
+  /** Hidden: how much this choice defies fate. */
+  defiance: z.number().int().min(0),
+  /** Hidden: tags that build the defiance pattern. */
+  tags: z.array(z.string().min(1)),
+  /** Text shown after choosing. */
+  response: z.string().min(1),
+})
+
+/** A Fate Thread in a world's pool. 4 to 7 are woven into each life at birth. */
+export const ThreadDefSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  /** Journal text once the thread is discovered. */
+  journal: z.string().min(1),
+  /** Logged when the thread's window opens. */
+  omen: z.string().min(1),
+  /** Age window as fractions of the lifespan, e.g. [0.15, 0.3]. */
+  window: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+  condition: FateConditionSchema,
+  choice: z
+    .object({ prompt: z.string().min(1), options: z.array(FateChoiceOptionSchema).min(2).max(4) })
+    .optional(),
+  weight: z.number().int().min(1),
+})
+export type ThreadDef = z.infer<typeof ThreadDefSchema>
+
+export const FATE_STAGES = ['None', 'Omens', 'Correction', 'Fracture', 'Severance'] as const
+export type FateStage = (typeof FATE_STAGES)[number]
+
 /** Two tags used on consecutive turns form a combo. Order does not matter. */
 export const TagComboSchema = z.object({
   a: z.string().min(1),
@@ -282,6 +332,10 @@ export const WorldRulesSchema = z.object({
   recipes: z.array(RecipeDefSchema),
   /** Location kinds where study goes twice as fast (libraries, cities). */
   studyBonusKinds: z.array(z.string().min(1)),
+  /** Fate Thread pool for destinies in this world. */
+  threads: z.array(ThreadDefSchema),
+  /** Flavour lines logged as fate pressure builds, per stage. */
+  omens: z.array(z.object({ stage: z.enum(FATE_STAGES), text: z.string().min(1) })),
   /** Items the player starts with. */
   startingItems: z.array(z.object({ itemId: z.string().min(1), qty: z.number().int().min(1) })),
   /** Where the player is born. */
@@ -302,6 +356,8 @@ export const ScheduledEventSchema = z.object({
   title: z.string().min(1),
   /** Interrupting events stop daily actions and time skips at their time. */
   interrupts: z.boolean(),
+  /** Set when the event opens the window of a Fate Thread */
+  threadId: z.string().min(1).optional(),
 })
 export type ScheduledEvent = z.infer<typeof ScheduledEventSchema>
 
@@ -367,6 +423,7 @@ export const LOG_KINDS = [
   'loot',
   'injury',
   'death',
+  'destiny',
   'gather',
   'study',
   'craft',
@@ -456,6 +513,32 @@ export const GameStateSchema = z.object({
     z.string(),
     z.object({ level: z.number().int().min(0).max(10), xp: z.number().int().min(0) }),
   ),
+  /** Hidden: the life's destiny. Only discovered threads are ever shown. */
+  destiny: z.object({
+    threads: z.array(
+      z.object({
+        defId: z.string().min(1),
+        state: z.enum(['Pending', 'Fulfilled', 'Bent', 'Severed']),
+        discovered: z.boolean(),
+        opensAt: z.number().int(),
+        closesAt: z.number().int(),
+        /** The condition with any '*' resolved. */
+        condition: FateConditionSchema,
+        /** null = no choice; 'pending' = waiting for an answer; else the option chosen. */
+        choice: z.string().nullable(),
+        resolvedAt: z.number().int().nullable(),
+      }),
+    ),
+    defiance: z.number().int().min(0),
+    pattern: z.record(z.string(), z.number().int().min(0)),
+    stage: z.enum(FATE_STAGES),
+    unwritten: z.boolean(),
+  }),
+  /** Deeds that Fate Threads can ask for. */
+  deeds: z.object({
+    maxTierDefeated: z.number().int().min(0),
+    bestCraft: RaritySchema.nullable(),
+  }),
   /** The fight in progress, if any. While set, only combat actions are allowed. */
   combat: CombatStateSchema.nullable(),
   /** Pending events, kept sorted by (at, id). */

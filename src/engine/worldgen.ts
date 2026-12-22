@@ -8,6 +8,7 @@ import type {
   SkillDef,
   SkipEventDef,
   TagCombo,
+  ThreadDef,
   TalentDef,
   TitleDef,
   WorldRules,
@@ -68,6 +69,8 @@ export interface GenreTemplate {
   enemies: EnemyDef[]
   combos: TagCombo[]
   knowledge: KnowledgeDef[]
+  threads: ThreadDef[]
+  omens: WorldRules['omens']
   recipes: RecipeDef[]
   /** Location kinds where study goes twice as fast. */
   studyBonusKinds: string[]
@@ -298,6 +301,8 @@ export function generateWorld(template: GenreTemplate, seed: string): WorldRules
     enemies: structuredClone(template.enemies),
     combos: structuredClone(template.combos),
     knowledge: structuredClone(template.knowledge),
+    threads: structuredClone(template.threads),
+    omens: structuredClone(template.omens),
     recipes: structuredClone(template.recipes),
     studyBonusKinds: [...template.studyBonusKinds],
     startingItems: structuredClone(template.startingItems),
