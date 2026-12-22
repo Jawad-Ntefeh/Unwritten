@@ -1,5 +1,11 @@
 # Changelog
 
+## Fix: debug panel after a deploy
+
+- [BALANCE]: if the background worker cannot run (a tab left open across a new deploy, or a
+  browser that refuses module workers), the simulation runs on the page instead and says so.
+- [POTENTIAL] always shows in #debug; with no life in progress it says to begin one.
+
 ## Fix: progression pacing (balance fix)
 
 - Stats now take a lifetime to grow. Every number is in src/engine/growthConfig.ts.

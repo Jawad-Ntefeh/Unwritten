@@ -12,6 +12,7 @@ export function useBalanceJob() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [reply, setReply] = useState<BalanceReply | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
 
   const stopWorker = () => {
     worker.current?.terminate()
@@ -31,26 +32,51 @@ export function useBalanceJob() {
     }
   }
 
+  /** Runs the job on the page itself, yielding between items; stops when cancelled. */
+  const runOnPage = (job: BalanceJob) => {
+    const pause = () =>
+      new Promise<void>((res, rej) =>
+        setTimeout(() => (current.current === job.id ? res() : rej(new Error('stopped'))), 0),
+      )
+    void runJob(job, onReply, pause)
+  }
+
   const start = (input: JobInput) => {
     const job = { ...input, id: nextId.current++ } as BalanceJob
     current.current = job.id
     setError(null)
+    setNote(null)
     setReply(null)
     setProgress({ done: 0, total: job.type === 'fights' ? job.fights : job.lives })
     stopWorker()
+    let w: Worker
     try {
-      const w = new Worker(new URL('../balance/worker.ts', import.meta.url), { type: 'module' })
-      w.onmessage = (e: MessageEvent<BalanceReply>) => onReply(e.data)
-      w.onerror = (e) => {
-        setError(e.message || 'The worker failed.')
-        setProgress(null)
-      }
-      w.postMessage(job)
-      worker.current = w
+      w = new Worker(new URL('../balance/worker.ts', import.meta.url), { type: 'module' })
     } catch {
-      // No workers here: run on the page, yielding between items.
-      void runJob(job, onReply, () => new Promise((res) => setTimeout(res, 0)))
+      setNote('Background workers are not available here; running on the page (slower).')
+      runOnPage(job)
+      return
     }
+    w.onmessage = (e: MessageEvent<BalanceReply>) => onReply(e.data)
+    // The worker can fail to load (a page left open across a new deploy asks for
+    // a file that is gone; some browsers refuse module workers). Run on the page.
+    const fallBack = (why: string) => {
+      if (worker.current !== w || current.current !== job.id) return
+      stopWorker()
+      setNote(
+        `The background worker could not run (${why}); running on the page instead (slower). ` +
+          'If this keeps happening, reload the page.',
+      )
+      setProgress({ done: 0, total: job.type === 'fights' ? job.fights : job.lives })
+      runOnPage(job)
+    }
+    w.onerror = (e) => {
+      e.preventDefault()
+      fallBack(e.message || 'it failed to load')
+    }
+    w.onmessageerror = () => fallBack('a message could not be read')
+    w.postMessage(job)
+    worker.current = w
   }
 
   const cancel = () => {
@@ -59,5 +85,5 @@ export function useBalanceJob() {
     setProgress(null)
   }
 
-  return { start, cancel, progress, reply, error, running: progress !== null }
+  return { start, cancel, progress, reply, error, note, running: progress !== null }
 }

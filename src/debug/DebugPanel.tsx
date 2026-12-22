@@ -80,7 +80,7 @@ export function DebugPanel() {
       {status === 'active' && state && <InventoryWindow state={state} />}
       {status === 'active' && state && <CraftingPanel state={state} />}
       {status === 'active' && state && <StatusWindow state={state} />}
-      {status === 'active' && state && <PotentialWindow state={state} />}
+      <PotentialWindow state={status === 'active' ? state : null} />
       {status === 'active' && state && <WorldPanel state={state} />}
       <StorySettingsWindow />
       <ArtSettingsWindow />

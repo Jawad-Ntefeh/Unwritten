@@ -21,7 +21,17 @@ const points = (units: number) => (units / STAT_UNIT).toFixed(2)
  * [POTENTIAL] window (debug only): every stat against its hidden potential
  * and the cap its age allows. Players only ever see the hint.
  */
-export function PotentialWindow({ state }: { state: GameState }) {
+export function PotentialWindow({ state }: { state: GameState | null }) {
+  if (!state) {
+    return (
+      <SystemWindow title="POTENTIAL">
+        <p className={styles.note}>
+          No life in progress. Begin a life (then come back to #debug) to see each stat against its
+          hidden potential and age cap.
+        </p>
+      </SystemWindow>
+    )
+  }
   const chapter = state.life.chapter
   const rows: { label: string; target: GrowthTarget }[] = [
     ...CORE_STATS.map((stat) => ({ label: stat, target: { kind: 'core' as const, stat } })),
