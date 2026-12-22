@@ -4,75 +4,101 @@
   left: 50%;
   z-index: 50;
   transform: translateX(-50%);
-  width: min(460px, calc(100vw - 1rem));
+  width: min(520px, calc(100vw - 1rem));
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
   pointer-events: none;
 }
 
+/* "[HEADER] Message - Tier" on one line, wrapping if it must. */
 .notice {
+  --tier: var(--accent);
   pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+  display: block;
   width: 100%;
-  padding: 0.55rem 0.8rem;
+  padding: 0.55rem 0.85rem;
   text-align: left;
   font: inherit;
-  color: #e6fbff;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--text);
   cursor: pointer;
-  background: rgba(6, 14, 22, 0.94);
-  border: 1px solid rgba(0, 229, 255, 0.6);
-  border-radius: 3px;
-  box-shadow:
-    0 0 14px rgba(0, 229, 255, 0.3),
-    inset 0 0 16px rgba(0, 229, 255, 0.08);
-  backdrop-filter: blur(6px);
-  transform-origin: top center;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  box-shadow: var(--glow);
+  backdrop-filter: blur(var(--panel-blur));
+  -webkit-backdrop-filter: blur(var(--panel-blur));
 }
 
 .header {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #9ff3ff;
-  text-shadow: 0 0 6px rgba(0, 229, 255, 0.5);
+  font-family: var(--font-head);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
 }
 
-.body {
-  font-size: 0.88rem;
-  line-height: 1.4;
+.tier {
+  white-space: nowrap;
+  font-family: var(--font-head);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .major {
   border-width: 2px;
-  box-shadow:
-    0 0 24px rgba(0, 229, 255, 0.45),
-    inset 0 0 22px rgba(0, 229, 255, 0.12);
 }
 
-.Epic {
-  border-color: rgba(181, 123, 255, 0.8);
+/* Rare: a notification with a blue glow. */
+.Rare {
+  border-color: var(--r-rare);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--r-rare) 45%, transparent);
 }
 
-.Legendary {
-  border-color: rgba(255, 201, 74, 0.85);
-  box-shadow:
-    0 0 26px rgba(255, 201, 74, 0.45),
-    inset 0 0 20px rgba(255, 201, 74, 0.1);
+/* Fate messages (Correction and on): a red-gold edge pulse. */
+:global(html[data-fate='2']) .fate,
+:global(html[data-fate='3']) .fate {
+  animation: fate-edge 2.4s ease-in-out infinite;
+}
+@keyframes fate-edge {
+  0%,
+  100% {
+    border-color: var(--fate-red);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--fate-red) 35%, transparent);
+  }
+  50% {
+    border-color: var(--fate-gold);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--fate-gold) 40%, transparent);
+  }
 }
 
-.Mythic {
-  border-color: rgba(255, 77, 94, 0.9);
-  box-shadow:
-    0 0 28px rgba(255, 77, 94, 0.5),
-    inset 0 0 20px rgba(255, 77, 94, 0.12);
+/* Omens: half a second of static before the message shows. */
+.static > * {
+  visibility: hidden;
+}
+.static {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 3px), #111;
+  animation: static-jitter 90ms steps(2) infinite;
+}
+@keyframes static-jitter {
+  to {
+    background-position: 0 2px;
+  }
 }
 
-.Unwritten {
-  border-color: #fff;
-  box-shadow:
-    0 0 26px rgba(255, 255, 255, 0.5),
-    inset 0 0 20px rgba(255, 255, 255, 0.1);
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-fate='2']) .fate,
+  :global(html[data-fate='3']) .fate {
+    animation: none;
+    border-color: var(--fate-red);
+    outline: 1px solid #fff;
+  }
+}
+:global(html[data-motion='reduced'][data-fate='2']) .fate,
+:global(html[data-motion='reduced'][data-fate='3']) .fate {
+  animation: none;
+  border-color: var(--fate-red);
+  outline: 1px solid #fff;
 }

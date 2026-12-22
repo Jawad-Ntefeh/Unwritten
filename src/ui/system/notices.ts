@@ -10,10 +10,16 @@ export interface Notice {
   /** The log entry it comes from. */
   seq: number
   header: string
+  /** The message, with its tier tag taken out (the tier is shown after it). */
   body: string
   rarity: Rarity | null
   /** Big moments get a stronger glow. */
   major: boolean
+  /**
+   * How it is shown (docs/ART_BIBLE.md, Rarity): a top notification, or a
+   * centred reveal for Epic and up.
+   */
+  show: 'notice' | 'reveal'
 }
 
 /** At most this many notices per action; the rest stay in the story. */
@@ -35,10 +41,26 @@ function notice(e: LogEntry, header: string, body: string): Notice {
   return {
     seq: e.seq,
     header,
-    body,
+    body: rarity
+      ? body
+          .replace(`[${rarity}]`, '')
+          .replace(/\s+([.,;:!?])/g, '$1')
+          .replace(/\s{2,}/g, ' ')
+          .trim()
+      : body,
     rarity,
     major: MAJOR_HEADERS.has(header) || (rarity !== null && rarityAtLeast(rarity, 'Legendary')),
+    show: rarity !== null && rarityAtLeast(rarity, 'Epic') ? 'reveal' : 'notice',
   }
+}
+
+/**
+ * Common and Uncommon finds stay in the log (a plain line, or a line with
+ * its tier tag); only big moments of those tiers still pop up.
+ */
+function worthShowing(n: Notice): boolean {
+  if (n.rarity === null || rarityAtLeast(n.rarity, 'Rare')) return true
+  return MAJOR_HEADERS.has(n.header)
 }
 
 function toNotice(e: LogEntry): Notice | null {
@@ -70,7 +92,7 @@ function toNotice(e: LogEntry): Notice | null {
 export function systemNotices(entries: readonly LogEntry[]): Notice[] {
   const all = entries.flatMap((e) => {
     const n = toNotice(e)
-    return n ? [n] : []
+    return n && worthShowing(n) ? [n] : []
   })
   if (all.length <= MAX_NOTICES) return all
   const major = all.filter((n) => n.major)

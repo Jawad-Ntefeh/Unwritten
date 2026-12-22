@@ -1,5 +1,30 @@
 # Changelog
 
+## Update: Art pass
+
+- docs/ART_BIBLE.md is the visual reference for all UI and image prompts.
+- Tokens: new background, panel, edge, glow, text and accent colours; the accent follows the
+  world's genre. Fonts are self-hosted: Rajdhani headers, Inter body text, JetBrains Mono
+  numbers.
+- [DISPLAY] settings: text size (Small to Largest) and Reduce motion, saved in this browser.
+- Rarity: every tier has its own frame and pips (Unwritten has a glyph); names are always in
+  tier colour. Epic and above get a centred reveal (purple pulse, gold rays, red shockwave,
+  monochrome glitch); Rare gets a blue-glow notification.
+- Notifications read "[HEADER] Message - Tier", slide from the top, hold 3 seconds and fade.
+- Fate pressure shows only as visual glitches that grow stage by stage, plus a one-time
+  Severance event; story text is never corrupted. #debug has an Effects preview.
+- Status window: core stats left, derived right, world stats below, small bars. Choices are
+  numbered full-width rows. Combat: enemies on top, actions in a grid, the player at the
+  bottom, turn order as small portraits. Journal tabs: Destiny, People, Knowledge, Book of
+  Lives. The story panel has no edge.
+- Image prompts: master style, genre palette line, moment template, negative prompt (or
+  "Avoid:"), in that order. New sizes: world 16:9, scene 2:3, portrait 1:1, item 1:1,
+  cropped, never stretched. A character lock in the World Bible keeps the player's look the
+  same in every picture; Gemini also gets the last portrait as a reference. A Severance
+  picture is painted if a life breaks its fate.
+- The art "style" setting is gone (one style for every picture); old saved settings still
+  load.
+
 ## Update: AI providers
 
 - Provider registry (src/ai/providers): each provider is one adapter that declares its id,

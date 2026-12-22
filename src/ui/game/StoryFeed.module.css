@@ -1,69 +1,102 @@
-.window {
+/* The story panel: no edge, text straight on the background. */
+.story {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  padding: 0 0.25rem;
+}
+
+.title {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--quiet);
 }
 
 .scroller {
-  max-height: min(56vh, 640px);
+  max-height: min(60vh, 700px);
   overflow-y: auto;
-  padding-right: 0.25rem;
+  padding-right: 0.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.1rem;
+  max-width: var(--measure);
 }
 
 .day {
-  margin: 0.6rem 0 0.15rem;
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  margin: 0.9rem 0 0.2rem;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #5f8590;
+  color: var(--quiet);
 }
 
 .line {
   margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.45;
-  color: #b9cfd6;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.label {
+  font-family: var(--font-head);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.tier {
+  white-space: nowrap;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 0.85em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tier::before {
+  content: '[';
+  color: var(--quiet);
+}
+.tier::after {
+  content: ']';
+  color: var(--quiet);
 }
 
 .passage {
-  margin: 0.4rem 0 0.6rem;
-  padding: 0.5rem 0.75rem;
-  border-left: 2px solid rgba(0, 229, 255, 0.5);
-  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-  font-size: 1rem;
+  margin: 0.5rem 0 0.8rem;
+  font-size: 1.05rem;
   line-height: 1.6;
-  color: #eef7fa;
+  color: var(--text);
   white-space: pre-line;
 }
 
 .highlight {
-  color: #9ff3ff;
+  color: var(--text);
 }
 
 .chapter {
-  color: #e6fbff;
+  color: var(--text);
   font-weight: 600;
 }
 
 .fate {
-  color: #ffd36b;
+  font-style: italic;
+  color: var(--text);
 }
 
 .combat {
-  color: #d9b8b8;
+  color: color-mix(in srgb, var(--danger) 35%, var(--text));
 }
 
 .death {
-  color: #ff8f8f;
+  color: var(--danger);
   font-weight: 600;
 }
 
 .writing {
   margin: 0.5rem 0 0;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-style: italic;
-  color: #7fdcef;
+  color: var(--quiet);
 }

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDate, type GameState, type LogEntry } from '../../engine'
 import { useStory } from '../storyStore'
-import { SystemWindow } from '../system/SystemWindow'
+import { Pips, RarityText } from '../system/RarityText'
 import c from '../system/controls.module.css'
+import { logParts } from './logLine'
 import styles from './StoryFeed.module.css'
 
 const PAGE = 80
@@ -29,9 +30,44 @@ function dayOf(at: number, state: GameState): string {
   return cut > 0 ? full.slice(0, cut) : full
 }
 
+/** One log line: System header as a label, names in tier colour, tier tags with pips. */
+function Line({ text }: { text: string }) {
+  return (
+    <>
+      {logParts(text).map((p, i) => {
+        if (p.kind === 'header') {
+          return (
+            <span key={i} className={styles.label}>
+              {p.text}{' '}
+            </span>
+          )
+        }
+        if (p.kind === 'name') {
+          return (
+            <RarityText key={i} rarity={p.rarity} pips={false}>
+              {p.text}
+            </RarityText>
+          )
+        }
+        if (p.kind === 'tier') {
+          return (
+            <span key={i} className={styles.tier}>
+              <RarityText rarity={p.rarity} pips={false} />
+              <Pips rarity={p.rarity} />
+            </span>
+          )
+        }
+        return <span key={i}>{p.text}</span>
+      })}
+    </>
+  )
+}
+
 /**
- * [STORY] window: the life log, oldest at the top, newest at the bottom.
- * With the Story AI on, its passages appear as prose after the moments they tell.
+ * The story panel (docs/ART_BIBLE.md, Components): no edge, the text on the
+ * background. The life log, oldest at the top, newest at the bottom. With
+ * the Story AI on, its passages appear as prose after the moments they tell.
+ * Story text is never touched by fate glitches.
  */
 export function StoryFeed({ state }: { state: GameState }) {
   const storyRun = useStory((s) => s.runId)
@@ -53,7 +89,8 @@ export function StoryFeed({ state }: { state: GameState }) {
 
   const days = entries.map((e) => dayOf(e.at, state))
   return (
-    <SystemWindow title="STORY" className={styles.window}>
+    <section className={styles.story} aria-label="Story">
+      <h2 className={styles.title}>[STORY]</h2>
       <div ref={scroller} className={styles.scroller}>
         {log.length > entries.length && (
           <button className={c.button} onClick={() => setShown(shown + PAGE)}>
@@ -67,13 +104,15 @@ export function StoryFeed({ state }: { state: GameState }) {
           return (
             <div key={e.seq}>
               {showDay && <div className={styles.day}>{day}</div>}
-              <p className={`${styles.line} ${KIND_CLASS[e.kind] ?? ''}`}>{e.text}</p>
+              <p className={`${styles.line} ${KIND_CLASS[e.kind] ?? ''}`}>
+                <Line text={e.text} />
+              </p>
               {passage && <p className={styles.passage}>{passage.data.text}</p>}
             </div>
           )
         })}
         {status === 'writing' && <p className={styles.writing}>The story is being written…</p>}
       </div>
-    </SystemWindow>
+    </section>
   )
 }

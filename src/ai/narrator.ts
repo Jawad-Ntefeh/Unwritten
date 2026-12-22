@@ -1,3 +1,4 @@
+import { characterLock } from './art/lock'
 import { z } from 'zod'
 import type { GameState, LogEntry } from '../engine'
 import { fallbackBible } from './fallback'
@@ -171,6 +172,7 @@ export async function ensureBible(state: GameState, deps: StoryDeps): Promise<Wo
     voice: clip(reply.voice, LIMITS.voice),
     regions: pick(reply.regions, base.regions),
     factions: pick(reply.factions, base.factions),
+    character: characterLock(state),
   }
   await deps.store.put({
     id: ids.bible(state.runId),

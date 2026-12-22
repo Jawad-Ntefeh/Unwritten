@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CharacterLockSchema } from './art/lock'
 
 /**
  * Reply shapes sent to the Story AI. Kept plain (objects, arrays, strings),
@@ -32,6 +33,12 @@ export const WorldBibleSchema = z.object({
   /** Descriptions by region and faction id. Names always stay the engine's. */
   regions: z.record(z.string(), z.string()),
   factions: z.record(z.string(), z.string()),
+  /**
+   * The player's look, fixed at birth (docs/ART_BIBLE.md, Character lock).
+   * Optional: bibles written by earlier versions have none, and art then
+   * makes the same lock from the run id.
+   */
+  character: CharacterLockSchema.optional(),
 })
 export type WorldBible = z.infer<typeof WorldBibleSchema>
 

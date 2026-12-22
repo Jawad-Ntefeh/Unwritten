@@ -16,13 +16,16 @@
 }
 
 .offer {
+  --accent: var(--offer-accent, #4fd8ff);
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  padding: 0.75rem;
-  border: 1px solid rgba(0, 229, 255, 0.3);
-  border-radius: 4px;
-  background: rgba(0, 229, 255, 0.03);
+  padding: 0.85rem;
+  border: 1px solid var(--edge);
+  box-shadow: var(--glow);
+  background: var(--panel);
+  backdrop-filter: blur(var(--panel-blur));
+  animation: rise-in var(--motion) var(--ease) both;
 }
 
 .offer > button {
@@ -33,36 +36,33 @@
 .offerTitle,
 .entryTitle {
   margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #e6fbff;
+  font-size: 1.2rem;
+  color: var(--text);
 }
 
 .ending {
-  max-width: 68ch;
+  max-width: var(--measure);
 }
 
 .endingTitle {
   margin: 0 0 0.75rem;
-  font-size: 1.5rem;
-  font-weight: 300;
-  letter-spacing: 0.06em;
-  color: #e6fbff;
+  font-size: 1.7rem;
+  color: var(--text);
 }
 
 .endingText {
   margin: 0 0 0.75rem;
-  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-  font-size: 1.02rem;
-  line-height: 1.65;
-  color: #eef7fa;
+  max-width: var(--measure);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--text);
   white-space: pre-line;
 }
 
 .epitaph {
   margin: 0 0 0.75rem;
   font-style: italic;
-  color: #ffe3a3;
+  color: var(--fate);
 }
 
 .book {
@@ -75,9 +75,8 @@
 }
 
 .entry {
-  padding: 0.75rem;
-  border: 1px solid rgba(0, 229, 255, 0.25);
-  border-radius: 4px;
+  padding: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;

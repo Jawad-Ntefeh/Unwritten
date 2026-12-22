@@ -1,11 +1,9 @@
-import { ART_STYLES, type ArtSettings } from '../ai/art'
 import { useArt } from './artStore'
 import { SlotSettingsWindow } from './SlotSettings'
-import styles from './system/controls.module.css'
 
 /**
- * [ART AI] window: the Art AI slot plus the art style. Optional: without it
- * the game shows empty frames.
+ * [ART AI] window: the Art AI slot. Optional: without it the game shows
+ * empty frames. Every picture uses the one style in docs/ART_BIBLE.md.
  */
 export function ArtSettingsWindow() {
   const settings = useArt((s) => s.settings)
@@ -22,22 +20,7 @@ export function ArtSettingsWindow() {
       testConnection={testConnection}
       noneLabel="None (no pictures)"
       error={status === 'error' ? error : null}
-      note="Pictures are made only at key moments: the world when a life begins, a portrait in each chapter of life, and a last portrait for the Book of Lives (at most 7 per life). Each picture is billed to your account; the connection test is free."
-      extra={
-        <label className={styles.field}>
-          Style
-          <select
-            value={settings.style}
-            onChange={(e) => updateSettings({ style: e.target.value as ArtSettings['style'] })}
-          >
-            {ART_STYLES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
-      }
+      note="Pictures are made only at key moments: the world when a life begins, a portrait in each chapter of life, the moment fate breaks (if it ever does), and a last portrait for the Book of Lives (at most 8 per life). All of them share one webtoon style, lit in the colours of the world. Each picture is billed to your account; the connection test is free."
     />
   )
 }

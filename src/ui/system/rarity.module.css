@@ -1,53 +1,205 @@
+/*
+ * Rarity (docs/ART_BIBLE.md, Rarity). Names always in their tier colour;
+ * every card and slot has its tier frame and pips. These colours are used
+ * for rarity and nothing else.
+ */
+
 .Common {
-  color: #a7adb3;
+  --tier: var(--r-common);
 }
 .Uncommon {
-  color: #6fe08a;
+  --tier: var(--r-uncommon);
 }
 .Rare {
-  color: #5aa8ff;
+  --tier: var(--r-rare);
 }
 .Epic {
-  color: #b57bff;
-  text-shadow: 0 0 6px rgba(181, 123, 255, 0.35);
+  --tier: var(--r-epic);
 }
 .Legendary {
-  color: #ffc94a;
-  text-shadow: 0 0 8px rgba(255, 201, 74, 0.4);
+  --tier: var(--r-legendary);
 }
 .Mythic {
-  color: #ff4d5e;
-  text-shadow: 0 0 8px rgba(255, 77, 94, 0.45);
+  --tier: var(--r-mythic);
+}
+.Unwritten {
+  --tier: #fff;
 }
 
-/* Unwritten: shifting black and white with a glitch. */
-.Unwritten {
+/* ---------- Names ---------- */
+
+.name {
+  color: var(--tier);
+}
+
+.name.Unwritten {
   position: relative;
   color: #fff;
   background: #000;
   padding: 0 0.2em;
   animation: unwritten-shift 2.4s steps(1) infinite;
 }
-.Unwritten::before,
-.Unwritten::after {
-  content: attr(data-text);
+
+/* ---------- Pips ---------- */
+
+.pips {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 0.35em;
+  vertical-align: middle;
+}
+
+.pip {
+  width: 5px;
+  height: 5px;
+  background: var(--tier);
+  transform: rotate(45deg);
+}
+
+.glyph {
+  margin-left: 0.35em;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: #fff;
+  background: #000;
+  padding: 0 0.15em;
+  animation: unwritten-shift 2.4s steps(1) infinite;
+}
+
+/* ---------- Frames (cards, slots, icons) ---------- */
+
+.frame {
+  position: relative;
+  padding: 0.45rem 0.6rem;
+  background: color-mix(in srgb, var(--tier) 5%, transparent);
+}
+
+/* Common: thin square edge. */
+.frame.Common {
+  border: 1px solid color-mix(in srgb, var(--tier) 55%, transparent);
+}
+
+/* Uncommon: clipped corners. */
+.frame.Uncommon {
+  border: none;
+  clip-path: polygon(
+    7px 0,
+    calc(100% - 7px) 0,
+    100% 7px,
+    100% calc(100% - 7px),
+    calc(100% - 7px) 100%,
+    7px 100%,
+    0 calc(100% - 7px),
+    0 7px
+  );
+  background:
+    linear-gradient(var(--tier), var(--tier)) top / 100% 1px no-repeat,
+    linear-gradient(var(--tier), var(--tier)) bottom / 100% 1px no-repeat,
+    linear-gradient(var(--tier), var(--tier)) left / 1px 100% no-repeat,
+    linear-gradient(var(--tier), var(--tier)) right / 1px 100% no-repeat,
+    color-mix(in srgb, var(--tier) 6%, transparent);
+}
+
+/* Rare and Epic: double edge. */
+.frame.Rare,
+.frame.Epic {
+  border: 3px double var(--tier);
+}
+
+/* Epic: glowing corners. */
+.frame.Epic::before,
+.frame.Epic::after {
+  content: '';
   position: absolute;
-  inset: 0;
-  padding: inherit;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--tier);
+  filter: drop-shadow(0 0 4px var(--tier));
   pointer-events: none;
 }
-.Unwritten::before {
+.frame.Epic::before {
+  top: -4px;
+  left: -4px;
+  border-width: 2px 0 0 2px;
+}
+.frame.Epic::after {
+  right: -4px;
+  bottom: -4px;
+  border-width: 0 2px 2px 0;
+}
+
+/* Legendary: ornate edge with light rays. */
+.frame.Legendary,
+.frame.Mythic {
+  border: 1px solid var(--tier);
+  outline: 1px solid color-mix(in srgb, var(--tier) 45%, transparent);
+  outline-offset: 2px;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tier) 30%, transparent);
+}
+.frame.Legendary::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    color-mix(in srgb, var(--tier) 22%, transparent) 0deg 4deg,
+    transparent 4deg 30deg
+  );
+  mask: radial-gradient(closest-side, transparent 78%, #000 80%, transparent 100%);
+  animation: tier-pulse 3s ease-in-out infinite;
+}
+
+/* Mythic: ornate edge with burning shimmer. */
+.frame.Mythic::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 35%,
+    color-mix(in srgb, var(--tier) 55%, transparent) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  padding: 2px;
+  animation: tier-burn 1.8s linear infinite;
+}
+
+/* Unwritten: a broken edge that redraws itself, black and white. */
+.frame.Unwritten {
+  border: 1px dashed #fff;
+  background: #000;
   color: #fff;
-  transform: translate(1px, 0);
-  clip-path: inset(0 0 55% 0);
-  animation: unwritten-glitch 1.7s steps(2) infinite;
+  animation: unwritten-redraw 4s steps(1) infinite;
 }
-.Unwritten::after {
-  color: #000;
-  transform: translate(-1px, 0);
-  clip-path: inset(55% 0 0 0);
-  animation: unwritten-glitch 1.3s steps(2) infinite reverse;
+
+/* ---------- Animations (rarity and fate only) ---------- */
+
+@keyframes tier-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }
+
+@keyframes tier-burn {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
 @keyframes unwritten-shift {
   0%,
   100% {
@@ -59,25 +211,38 @@
     background: #fff;
   }
 }
-@keyframes unwritten-glitch {
+
+@keyframes unwritten-redraw {
   0%,
   100% {
-    transform: translate(0, 0);
+    clip-path: none;
+    border-color: #fff;
   }
-  25% {
-    transform: translate(2px, -1px);
-  }
-  50% {
-    transform: translate(-2px, 1px);
+  70% {
+    clip-path: polygon(0 0, 38% 0, 40% 6%, 62% 0, 100% 0, 100% 100%, 0 100%);
+    border-color: #888;
   }
   75% {
-    transform: translate(1px, 1px);
+    clip-path: polygon(0 0, 100% 0, 100% 55%, 96% 58%, 100% 61%, 100% 100%, 0 100%);
+    border-color: #fff;
+  }
+  80% {
+    clip-path: none;
   }
 }
+
+/* Reduced motion: static monochrome markers instead of glitches. */
 @media (prefers-reduced-motion: reduce) {
-  .Unwritten,
-  .Unwritten::before,
-  .Unwritten::after {
+  .name.Unwritten,
+  .glyph,
+  .frame.Unwritten {
     animation: none;
+    clip-path: none;
   }
+}
+:global(html[data-motion='reduced']) .name.Unwritten,
+:global(html[data-motion='reduced']) .glyph,
+:global(html[data-motion='reduced']) .frame.Unwritten {
+  animation: none;
+  clip-path: none;
 }

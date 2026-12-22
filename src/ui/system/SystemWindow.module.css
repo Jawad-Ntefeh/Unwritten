@@ -1,13 +1,11 @@
 .window {
   position: relative;
-  background: rgba(8, 16, 24, 0.82);
-  border: 1px solid rgba(0, 229, 255, 0.45);
-  border-radius: 4px;
-  box-shadow:
-    0 0 12px rgba(0, 229, 255, 0.18),
-    inset 0 0 18px rgba(0, 229, 255, 0.05);
-  backdrop-filter: blur(6px);
-  color: #d8eef4;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  box-shadow: var(--glow);
+  backdrop-filter: blur(var(--panel-blur));
+  -webkit-backdrop-filter: blur(var(--panel-blur));
+  color: var(--text);
 }
 
 .header {
@@ -15,17 +13,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid rgba(0, 229, 255, 0.25);
+  padding: 0.5rem 0.85rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .title {
   margin: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  color: #9ff3ff;
-  text-shadow: 0 0 6px rgba(0, 229, 255, 0.45);
+  font-size: 1rem;
+  color: var(--accent);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .actions {
@@ -34,7 +30,7 @@
 }
 
 .body {
-  padding: 0.75rem;
+  padding: 0.85rem;
 }
 
 /* Corner brackets, the System look. */
@@ -45,9 +41,8 @@
   width: 10px;
   height: 10px;
   pointer-events: none;
-  border-color: #7ff6ff;
+  border-color: var(--accent);
   border-style: solid;
-  filter: drop-shadow(0 0 3px rgba(0, 229, 255, 0.8));
 }
 
 .window::before {
@@ -60,4 +55,10 @@
   right: -1px;
   bottom: -1px;
   border-width: 0 2px 2px 0;
+}
+
+/* After Severance every System window keeps a thin white second edge. */
+:global(html[data-severed]) .window {
+  outline: 1px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 3px;
 }

@@ -57,6 +57,24 @@ describe('art settings', () => {
     expect(artEnabled({ ...cf, relayUrl: 'http://not-secure.example' })).toBe(false)
   })
 
+  it('keep a version 2 save that still holds the old style, and stop writing it', () => {
+    const storage = memoryStorage()
+    storage.setItem(
+      ART_SETTINGS_KEY,
+      JSON.stringify({
+        version: 2,
+        provider: 'openai',
+        rememberKey: false,
+        values: {},
+        style: 'Ink',
+      }),
+    )
+    const s = loadArtSettings(storage)
+    expect(s.provider).toBe('openai')
+    saveArtSettings(storage, s)
+    expect(JSON.parse(storage.map.get(ART_SETTINGS_KEY)!)).not.toHaveProperty('style')
+  })
+
   it('survives broken storage', () => {
     const storage = memoryStorage()
     storage.map.set(ART_SETTINGS_KEY, '{not json')
@@ -71,7 +89,9 @@ describe('art settings', () => {
     )
     storage.setItem(ART_KEY_KEY, 'AIza-old-key')
     const s = loadArtSettings(storage)
-    expect(s).toMatchObject({ provider: 'gemini', apiKey: 'AIza-old-key', style: 'Ink' })
+    expect(s).toMatchObject({ provider: 'gemini', apiKey: 'AIza-old-key' })
+    // The old art style choice is read and dropped: every picture uses the bible's style.
+    expect(s).not.toHaveProperty('style')
     expect(s.values).toEqual({})
     expect(artEnabled(s)).toBe(true)
     expect(storage.map.has(ART_KEY_KEY)).toBe(false)
@@ -85,7 +105,6 @@ describe('art settings', () => {
     expect(loadArtSettings(openai)).toMatchObject({
       provider: 'openai',
       values: { openai: { model: 'gpt-image-1' } },
-      style: 'Painterly',
       apiKey: '',
     })
   })

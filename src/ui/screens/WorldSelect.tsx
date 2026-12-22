@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { genreLook } from '../../content/genreLooks'
 import { getGameStore, newSeed, useGame } from '../gameStore'
 import { SystemWindow } from '../system/SystemWindow'
 import c from '../system/controls.module.css'
@@ -36,11 +37,17 @@ export function WorldSelect({ onBack, onStarted }: { onBack: () => void; onStart
         {error && <p className={c.error}>{error}</p>}
         <div className={styles.offers}>
           {offers.map((o, i) => (
-            <article key={o.seed} className={styles.offer}>
+            <article
+              key={o.seed}
+              className={styles.offer}
+              // Each world shows in its own light (docs/ART_BIBLE.md, Genres).
+              style={{ '--offer-accent': genreLook(o.world.genre).accent } as CSSProperties}
+            >
               <h3 className={styles.offerTitle}>{o.world.name}</h3>
               <p className={c.note}>
-                {o.genre.genre} · {o.world.regions.length} regions · {o.world.factions.length}{' '}
-                factions · people live about {o.world.lifespanYears} years
+                {genreLook(o.world.genre).name} ({o.genre.genre}) · {o.world.regions.length} regions
+                · {o.world.factions.length} factions · people live about {o.world.lifespanYears}{' '}
+                years
               </p>
               <dl className={c.facts}>
                 <dt>Born as</dt>

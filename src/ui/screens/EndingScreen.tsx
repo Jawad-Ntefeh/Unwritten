@@ -51,7 +51,12 @@ export function EndingScreen({ state, onClosed }: { state: GameState; onClosed: 
     <main className={styles.page}>
       <SystemWindow title="LIFE'S END">
         <div className={styles.endingHead}>
-          <Portrait url={art.portrait} painting={art.paintingFinal} size="large" />
+          <Portrait
+            url={art.portrait}
+            painting={art.paintingFinal}
+            failed={art.failed}
+            size="large"
+          />
         </div>
         {waiting ? (
           <>

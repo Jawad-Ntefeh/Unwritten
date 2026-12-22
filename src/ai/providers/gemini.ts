@@ -92,22 +92,35 @@ export function createGeminiTextProvider(options: GeminiOptions): TextProvider {
   }
 }
 
-const RATIOS = { portrait: '3:4', landscape: '16:9' } as const
+/** Gemini image models take these ratios directly (docs/ART_BIBLE.md, Formats). */
+const RATIOS = { wide: '16:9', tall: '2:3', square: '1:1', icon: '1:1' } as const
 
 export function createGeminiImageProvider(options: GeminiOptions): ImageProvider {
   const meta = { provider: 'gemini', model: options.model }
   return {
     label: `Gemini (${options.model})`,
+    // Gemini image models keep a face steady when shown the last portrait.
+    referenceImages: true,
     checkModel: () => check(options),
     async generateImage(request: ImageRequest) {
+      const reference = request.reference
+        ? [
+            {
+              inlineData: { mimeType: request.reference.mimeType, data: request.reference.base64 },
+            },
+            {
+              text: 'Reference: the latest portrait of the same person. Keep their face and look.',
+            },
+          ]
+        : []
       const { json } = await postJson(
         `${modelUrl(options.model)}:generateContent`,
         { 'x-goog-api-key': options.apiKey },
         {
-          contents: [{ role: 'user', parts: [{ text: request.prompt }] }],
+          contents: [{ role: 'user', parts: [...reference, { text: request.prompt }] }],
           generationConfig: {
             responseModalities: ['IMAGE'],
-            imageConfig: { aspectRatio: RATIOS[request.aspect] },
+            imageConfig: { aspectRatio: RATIOS[request.format] },
           },
         },
         { fetch: options.fetch, service: 'Gemini', signal: request.signal },

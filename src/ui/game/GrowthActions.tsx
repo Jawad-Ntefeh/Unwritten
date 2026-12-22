@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { CORE_STATS, findSkill, skillDef, type GameState } from '../../engine'
+import { ChoiceList } from '../system/ChoiceList'
 import c from '../system/controls.module.css'
 import { useAct } from './useAct'
+
+/** Body and Agility training costs Stamina; the rest costs Focus. */
+const PHYSICAL = new Set(['Body', 'Agility'])
 
 const SPANS: [string, number][] = [
   ['8 hours', 8],
@@ -36,19 +40,16 @@ export function GrowthActions({ state }: { state: GameState }) {
               ))}
             </select>
           </label>
-          <div className={c.buttons}>
-            {SPANS.map(([label, hours]) => (
-              <button
-                key={hours}
-                className={c.button}
-                disabled={busy}
-                onClick={() => act({ type: 'train', target, hours })}
-              >
-                Train {label}
-              </button>
-            ))}
-          </div>
         </div>
+        <ChoiceList
+          choices={SPANS.map(([label, hours]) => ({
+            key: String(hours),
+            label: `Train ${targets.find((t) => t.id === target)?.label ?? target} for ${label}`,
+            meta: PHYSICAL.has(target) ? 'Stamina' : 'Focus',
+            disabled: busy,
+            onSelect: () => act({ type: 'train', target, hours }),
+          }))}
+        />
         <p className={c.note}>
           Training costs Stamina (Body, Agility) or Focus (the rest); when you run out, you rest.
           Training the same thing again and again gives less until you rest. Youth grows fastest,
@@ -69,19 +70,17 @@ export function GrowthActions({ state }: { state: GameState }) {
               ))}
             </select>
           </label>
-          <div className={c.buttons}>
-            {SPANS.map(([label, hours]) => (
-              <button
-                key={hours}
-                className={c.button}
-                disabled={busy || !skill}
-                onClick={() => act({ type: 'practice', skillId, hours })}
-              >
-                Practise {label}
-              </button>
-            ))}
-          </div>
         </div>
+        <ChoiceList
+          start={SPANS.length + 1}
+          choices={SPANS.map(([label, hours]) => ({
+            key: String(hours),
+            label: `${skill && findSkill(state, skill.id) ? 'Practise' : 'Learn'} ${skill?.name ?? ''} for ${label}`,
+            meta: `${hours} h`,
+            disabled: busy || !skill,
+            onSelect: () => act({ type: 'practice', skillId, hours }),
+          }))}
+        />
         {skill && <p className={c.note}>{skillDef(state.world, skill.id).description}</p>}
       </div>
     </>

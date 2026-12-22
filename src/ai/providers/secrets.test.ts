@@ -97,7 +97,7 @@ describe('no key in errors or logs', () => {
         const { fetchFn } = fakeFetch(reply)
         const provider = await connectImage(settingsFor(def.id), fetchFn)
         const paint = await messageOf(() =>
-          provider.generateImage({ prompt: 'p', aspect: 'portrait' }),
+          provider.generateImage({ prompt: 'p', format: 'square' }),
         )
         const check = await messageOf(() => provider.checkModel())
         expect(paint).not.toBe('no error')

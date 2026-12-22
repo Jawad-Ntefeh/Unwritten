@@ -106,7 +106,7 @@ export interface CompatibleImageOptions {
   /** Registry id, kept with each picture. */
   providerId: string
   /** Picture sizes to ask for. */
-  sizes: Readonly<Record<ImageRequest['aspect'], string>>
+  sizes: Readonly<Record<ImageRequest['format'], string>>
   /** Extra fields for the request body (quality, output format...). */
   extraBody?: Record<string, unknown>
   /** A free request that checks the key and model (GET <base>/models/<model>). */
@@ -141,7 +141,7 @@ export function createCompatibleImageProvider(options: CompatibleImageOptions): 
           model: options.model,
           prompt: request.prompt,
           n: 1,
-          size: options.sizes[request.aspect],
+          size: options.sizes[request.format],
           ...options.extraBody,
         },
         { fetch: options.fetch, service: options.service, signal: request.signal },

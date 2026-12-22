@@ -1,3 +1,4 @@
+import type { ArtFormat } from '../art/types'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { AiError } from '../types'
@@ -32,14 +33,10 @@ async function text(settings: SlotSettings, ...replies: Reply[]) {
   return { result: await provider.generateText(textRequest), sent, provider }
 }
 
-async function image(
-  settings: SlotSettings,
-  aspect: 'portrait' | 'landscape',
-  ...replies: Reply[]
-) {
+async function image(settings: SlotSettings, format: ArtFormat, ...replies: Reply[]) {
   const { fetchFn, sent } = fakeFetch(...replies)
   const provider = await connectImage(settings, fetchFn)
-  return { result: await provider.generateImage({ prompt: 'a hill', aspect }), sent, provider }
+  return { result: await provider.generateImage({ prompt: 'a hill', format }), sent, provider }
 }
 
 const kindOf = async (p: Promise<unknown>) => {
@@ -87,7 +84,7 @@ describe('OpenAI', () => {
   })
 
   it('paints with images/generations and the default model', async () => {
-    const { result, sent } = await image(slot('openai', {}), 'portrait', {
+    const { result, sent } = await image(slot('openai', {}), 'tall', {
       json: { data: [{ b64_json: PNG_BASE64 }] },
     })
     expect(result.mimeType).toBe('image/png')
@@ -164,7 +161,7 @@ describe('Google Gemini', () => {
   })
 
   it('paints with an image reply in the right aspect', async () => {
-    const { result, sent } = await image(slot('gemini', {}), 'landscape', {
+    const { result, sent } = await image(slot('gemini', {}), 'wide', {
       json: {
         candidates: [
           { content: { parts: [{ inlineData: { mimeType: 'image/jpeg', data: PNG_BASE64 } }] } },
@@ -178,6 +175,43 @@ describe('Google Gemini', () => {
     expect(sent[0]!.body).toMatchObject({
       generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '16:9' } },
     })
+  })
+})
+
+describe('picture sizes', () => {
+  it('ask OpenAI for the nearest supported size for each format', async () => {
+    const sizes: string[] = []
+    for (const format of ['wide', 'tall', 'square', 'icon'] as const) {
+      const { sent } = await image(slot('openai', {}), format, {
+        json: { data: [{ b64_json: PNG_BASE64 }] },
+      })
+      sizes.push((sent[0]!.body as { size: string }).size)
+    }
+    expect(sizes).toEqual(['1536x1024', '1024x1536', '1024x1024', '1024x1024'])
+  })
+
+  it('send Gemini the latest portrait as a reference when given one', async () => {
+    const { fetchFn, sent } = fakeFetch({
+      json: {
+        candidates: [
+          { content: { parts: [{ inlineData: { mimeType: 'image/png', data: PNG_BASE64 } }] } },
+        ],
+      },
+    })
+    const provider = await connectImage(slot('gemini', {}), fetchFn)
+    expect(provider.referenceImages).toBe(true)
+    await provider.generateImage({
+      prompt: 'a face',
+      format: 'square',
+      reference: { mimeType: 'image/png', base64: PNG_BASE64 },
+    })
+    const body = sent[0]!.body as {
+      contents: { parts: { inlineData?: { data: string }; text?: string }[] }[]
+      generationConfig: { imageConfig: { aspectRatio: string } }
+    }
+    expect(body.contents[0]!.parts[0]!.inlineData!.data).toBe(PNG_BASE64)
+    expect(body.contents[0]!.parts.at(-1)!.text).toBe('a face')
+    expect(body.generationConfig.imageConfig.aspectRatio).toBe('1:1')
   })
 })
 
@@ -206,7 +240,7 @@ describe('Cloudflare Workers AI', () => {
   })
 
   it('paints with FLUX.1 schnell (JSON in, base64 out)', async () => {
-    const { result, sent } = await image(cf(), 'portrait', {
+    const { result, sent } = await image(cf(), 'tall', {
       json: { success: true, errors: [], result: { image: PNG_BASE64 } },
     })
     expect(result).toMatchObject({
@@ -221,27 +255,47 @@ describe('Cloudflare Workers AI', () => {
   })
 
   it('paints with Leonardo Phoenix (binary JPEG out)', async () => {
-    const { result, sent } = await image(cf('@cf/leonardo/phoenix-1.0'), 'landscape', {
+    const { result, sent } = await image(cf('@cf/leonardo/phoenix-1.0'), 'wide', {
       bytes: JPEG_BYTES,
       type: 'image/jpeg',
     })
     expect(result).toMatchObject({ mimeType: 'image/jpeg', source: 'binary' })
-    expect(sent[0]!.body).toEqual({ prompt: 'a hill', width: 1024, height: 576 })
+    expect(sent[0]!.body).toEqual({ prompt: 'a hill', width: 1344, height: 768 })
   })
 
   it('paints with Leonardo Lucid Origin (sizes in JSON)', async () => {
-    const { sent } = await image(cf('@cf/leonardo/lucid-origin'), 'portrait', {
+    const { sent } = await image(cf('@cf/leonardo/lucid-origin'), 'tall', {
       json: { result: { image: PNG_BASE64 } },
     })
-    expect(sent[0]!.body).toEqual({ prompt: 'a hill', width: 768, height: 1024 })
+    expect(sent[0]!.body).toEqual({ prompt: 'a hill', width: 832, height: 1216 })
   })
 
   it('paints with FLUX.2 (multipart form in)', async () => {
-    const { result, sent } = await image(cf('@cf/black-forest-labs/flux-2-klein-4b'), 'portrait', {
+    const { result, sent } = await image(cf('@cf/black-forest-labs/flux-2-klein-4b'), 'square', {
       json: { result: { image: PNG_BASE64 } },
     })
     expect(result.mimeType).toBe('image/png')
-    expect(sent[0]!.body).toEqual({ prompt: 'a hill', width: '768', height: '1024' })
+    expect(sent[0]!.body).toEqual({ prompt: 'a hill', width: '1024', height: '1024' })
+  })
+
+  it('sends a separate negative prompt only to models that take one', async () => {
+    const { fetchFn, sent } = fakeFetch(
+      { json: { result: { image: PNG_BASE64 } } },
+      { json: { result: { image: PNG_BASE64 } } },
+    )
+    const sdxl = await connectImage(cf('@cf/stabilityai/stable-diffusion-xl-base-1.0'), fetchFn)
+    expect(sdxl.negativePrompt).toBe(true)
+    await sdxl.generateImage({ prompt: 'a hill', negativePrompt: 'blurry', format: 'icon' })
+    expect(sent[0]!.body).toEqual({
+      prompt: 'a hill',
+      width: 768,
+      height: 768,
+      negative_prompt: 'blurry',
+    })
+    const lucid = await connectImage(cf('@cf/leonardo/lucid-origin'), fetchFn)
+    expect(lucid.negativePrompt).toBe(false)
+    await lucid.generateImage({ prompt: 'a hill', negativePrompt: 'blurry', format: 'icon' })
+    expect(sent[1]!.body).toEqual({ prompt: 'a hill', width: 768, height: 768 })
   })
 
   it('reads Cloudflare error replies', async () => {
@@ -252,7 +306,7 @@ describe('Cloudflare Workers AI', () => {
         json: { success: false, errors: [{ code: 5006, message: 'Bad input: prompt' }] },
       }).fetchFn,
     )
-      .then((p) => p.generateImage({ prompt: 'x', aspect: 'portrait' }))
+      .then((p) => p.generateImage({ prompt: 'x', format: 'square' }))
       .catch((e: unknown) => e as AiError)
     expect(err).toBeInstanceOf(AiError)
     expect((err as AiError).message).toContain('Bad input: prompt')
@@ -260,7 +314,7 @@ describe('Cloudflare Workers AI', () => {
       status: 401,
       json: { success: false, errors: [{ code: 10000, message: 'Authentication error' }] },
     }
-    expect(await kindOf(image(cf(), 'portrait', auth))).toBe('auth')
+    expect(await kindOf(image(cf(), 'tall', auth))).toBe('auth')
   })
 
   it('checks the token and model for free with a catalogue search', async () => {
@@ -314,7 +368,7 @@ describe('Custom OpenAI-compatible endpoint', () => {
 
   it('paints with image generations, base64 or a link', async () => {
     const s = slot('custom', { baseUrl: base, model: 'flux' })
-    const b64 = await image(s, 'landscape', { json: { data: [{ b64_json: PNG_BASE64 }] } })
+    const b64 = await image(s, 'wide', { json: { data: [{ b64_json: PNG_BASE64 }] } })
     expect(b64.result).toMatchObject({
       mimeType: 'image/png',
       provider: 'custom',
@@ -332,7 +386,7 @@ describe('picture links from providers', () => {
     globalThis.fetch = download.fetchFn
     try {
       const s = slot('custom', { baseUrl: 'https://llm.example.org/v1', model: 'flux' })
-      const { result } = await image(s, 'portrait', {
+      const { result } = await image(s, 'tall', {
         json: { data: [{ url: 'https://cdn.example.org/pic.png' }] },
       })
       expect(result).toMatchObject({ mimeType: 'image/png', source: 'url' })

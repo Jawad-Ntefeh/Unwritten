@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { NormalizedImage } from '../providers/image'
+import type { ArtFormat } from './style'
 
 /**
  * Art AI contracts. The Art AI only ever makes pictures: every reply is
@@ -7,15 +8,23 @@ import type { NormalizedImage } from '../providers/image'
  * engine. Art is decoration; the game runs the same without it.
  */
 
-export const ART_STYLES = ['Manhwa', 'Painterly', 'Ink'] as const
-export type ArtStyle = (typeof ART_STYLES)[number]
+export type { ArtFormat } from './style'
 
-export type ArtAspect = 'portrait' | 'landscape'
+/** A picture sent along with a request, so the model keeps the same face. */
+export interface ReferenceImage {
+  mimeType: 'image/png' | 'image/jpeg' | 'image/webp'
+  base64: string
+}
 
 export interface ImageRequest {
-  /** The full description, style included. */
+  /** The full description: master style, palette, moment (and "Avoid: ..." if no negative prompt). */
   prompt: string
-  aspect: ArtAspect
+  /** Sent only to providers that declare `negativePrompt`. */
+  negativePrompt?: string
+  /** One of the bible's formats; the adapter asks for its nearest supported size. */
+  format: ArtFormat
+  /** The latest portrait, sent only to providers that declare `referenceImages`. */
+  reference?: ReferenceImage
   signal?: AbortSignal
 }
 
@@ -23,6 +32,10 @@ export interface ImageRequest {
 export interface ImageProvider {
   /** Shown in the UI, e.g. "OpenAI (gpt-image-1)". */
   readonly label: string
+  /** True if the model takes a separate negative prompt. */
+  readonly negativePrompt?: boolean
+  /** True if the model accepts a reference picture with the prompt. */
+  readonly referenceImages?: boolean
   /** Whatever the provider sends (base64, a link, raw bytes) comes back as one form. */
   generateImage(request: ImageRequest): Promise<NormalizedImage>
   /** Checks the key and model with a free request; throws an AiError if either is wrong. */

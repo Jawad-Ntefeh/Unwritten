@@ -75,6 +75,8 @@ export async function connectImage(
   const inner = await guard(secrets, async () => factory(configFor(settings, 'image', base)))
   return {
     label: inner.label,
+    negativePrompt: inner.negativePrompt,
+    referenceImages: inner.referenceImages,
     checkModel: () => guard(secrets, () => inner.checkModel()),
     generateImage: (request: ImageRequest) => guard(secrets, () => inner.generateImage(request)),
   }

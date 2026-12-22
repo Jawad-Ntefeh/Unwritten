@@ -1,37 +1,33 @@
 import {
   ageInYears,
+  injuryDef,
   locationById,
   originDef,
   talentDef,
   type GameState,
   type LifeChapter,
+  type Rarity,
 } from '../../engine'
+import { genreLook } from '../../content/genreLooks'
 import type { WorldBible } from '../schemas'
-import type { ArtStyle } from './types'
+import { characterLock, lockLine, type CharacterLock } from './lock'
 
 /**
- * Picture prompts, built only from what the player can see: the world, the
- * place, the origin, the age and chapter, titles and the talent. Hidden fate
- * never reaches a prompt. The person is never given a sex or a race: the
- * game does not decide those, so the art does not either.
+ * Moment templates (docs/ART_BIBLE.md, Moment templates). Each builds the
+ * moment part of a prompt from what the player can see: the world, the
+ * place, the origin, age and chapter, titles, injuries, the talent. Hidden
+ * fate never reaches a prompt. Style, palette and the negative prompt are
+ * added by assemblePrompt (style.ts). No template names or imitates any
+ * existing series, artist or character.
  */
 
-const STYLE_TEXT: Readonly<Record<ArtStyle, string>> = {
-  Manhwa:
-    'Korean webtoon (manhwa) illustration, clean confident line art, cel shading, dramatic rim light, cool cyan accent glow',
-  Painterly: 'digital oil painting, soft visible brushwork, muted natural colours, gentle light',
-  Ink: 'monochrome ink wash illustration, expressive sumi-e brushwork, paper texture',
-}
-
-const RULES =
-  'No text, no letters, no captions, no logos, no watermark, no frame, no user interface.'
-
-const PERSON: Readonly<Record<LifeChapter, string>> = {
+/** Age lines by life chapter. */
+export const AGE_LINE: Readonly<Record<LifeChapter, string>> = {
   Childhood: 'a small child',
-  Youth: 'a young person on the edge of adulthood',
-  Prime: 'an adult in the prime of life',
-  Decline: 'a weathered, greying adult',
-  Twilight: 'an elderly person, deeply lined with age',
+  Youth: 'a teenager or young adult',
+  Prime: 'an adult at full strength',
+  Decline: 'an older adult, with lines and greying hair',
+  Twilight: 'an elderly person',
 }
 
 function place(state: GameState, bible: WorldBible | null) {
@@ -46,57 +42,149 @@ function clipText(text: string, max: number): string {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat
 }
 
-/** A wide view of the land where the life begins. */
-export function worldArtPrompt(
-  state: GameState,
-  style: ArtStyle,
-  bible: WorldBible | null,
-): string {
-  const { here, region, regionText } = place(state, bible)
-  return [
-    `A wide establishing view of ${here.name}, a ${here.kind} in ${region?.name ?? 'the wilds'},`,
-    `in the ${state.world.genre} world of ${state.world.name}.`,
-    clipText(`${here.description} ${regionText}`, 400),
-    bible ? clipText(bible.premise, 300) : '',
-    'No people in the foreground; the land itself is the subject.',
-    `Style: ${STYLE_TEXT[style]}.`,
-    RULES,
-  ]
-    .filter(Boolean)
-    .join(' ')
+const lines = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
+
+/** The look fixed at birth: from the World Bible, else made the same way from the run. */
+export function lockFor(state: GameState, bible: WorldBible | null): CharacterLock {
+  return bible?.character ?? characterLock(state)
 }
 
-/** Head-and-shoulders portrait of the player as they are now. */
-export function portraitPrompt(
-  state: GameState,
-  style: ArtStyle,
-  bible: WorldBible | null,
-  final = false,
-): string {
-  const { world, character } = state
+/**
+ * What has changed on the player since birth, appended to the lock: lasting
+ * injuries, awakening, Unwritten. Only ever added to, never taken away.
+ */
+export function statusLine(state: GameState): string {
+  const marks = state.character.injuries.map((i) => injuryDef(i.id).name.toLowerCase())
+  return lines(
+    marks.length > 0 && `Injuries: ${[...new Set(marks)].join(', ')}.`,
+    state.character.awakened && 'A faint inner light in the eyes shows awakened power.',
+    state.destiny.unwritten &&
+      'A thin black-and-white aura flickers around them, as if fate cannot hold them.',
+  )
+}
+
+/** The player as they are now: lock, age line, status. Sent with every picture of the player. */
+function playerLine(state: GameState, bible: WorldBible | null): string {
   const age = Math.floor(ageInYears(state))
+  return lines(
+    `The person: ${AGE_LINE[state.life.chapter]}, aged ${age}.`,
+    lockLine(lockFor(state, bible)),
+    statusLine(state),
+  )
+}
+
+/** World reveal: establishing shot, world hook, 2-3 landmarks, palette, tone. */
+export function worldMoment(state: GameState, bible: WorldBible | null): string {
+  const { here, region, regionText } = place(state, bible)
+  const look = genreLook(state.world.genre)
+  const landmarks = state.world.locations
+    .filter(
+      (l) =>
+        l.regionId === here.regionId && l.id !== here.id && state.location.known.includes(l.id),
+    )
+    .slice(0, 2)
+    .map((l) => `${l.name} (${l.kind})`)
+  return lines(
+    `Establishing shot of ${state.world.name}, a ${state.world.genre} world.`,
+    bible?.premise ? `World hook: ${clipText(bible.premise, 260)}` : '',
+    `Landmarks: ${[`${here.name} (${here.kind})`, ...landmarks].join(', ')}, in ${region?.name ?? 'the wilds'}.`,
+    clipText(`${here.description} ${regionText}`, 320),
+    `Palette in the genre's colours; tone ${look.tone}.`,
+    'No people in the foreground; the land itself is the subject.',
+  )
+}
+
+/**
+ * Player portrait: head and shoulders, appearance lock, age, chapter line,
+ * outfit, mood, soft palette background.
+ */
+export function portraitMoment(state: GameState, bible: WorldBible | null, final = false): string {
+  const { world, character } = state
   const origin = originDef(world, character.originId)
   const talent = talentDef(world, character.talentId)
   const { region } = place(state, bible)
   const titles = character.titles
     .map((t) => world.titles.find((d) => d.id === t.defId)?.name)
     .filter(Boolean)
-  return [
+  return lines(
     final
-      ? `A memorial portrait of ${PERSON[state.life.chapter]}, aged ${age}, as they were at the end of their life.`
-      : `A head-and-shoulders portrait of ${PERSON[state.life.chapter]}, aged ${age}.`,
-    `Born as ${origin.name.toLowerCase()} in the ${world.genre} world of ${world.name}; ${clipText(origin.description, 160)}`,
-    `Clothing and look fit for ${region?.name ?? 'their homeland'}.`,
-    `Their innate gift: ${talent.name}, ${clipText(talent.description, 140)} Hint at it subtly.`,
-    titles.length ? `Known as: ${titles.slice(-3).join(', ')}.` : '',
-    character.awakened ? 'A faint inner light in the eyes shows awakened power.' : '',
-    state.destiny.unwritten
-      ? 'A faint black-and-white glitching aura, as if fate cannot hold them.'
-      : '',
-    final ? 'Calm, dignified, softly lit.' : 'Looking toward the viewer, plain dark background.',
-    `Style: ${STYLE_TEXT[style]}.`,
-    RULES,
-  ]
-    .filter(Boolean)
-    .join(' ')
+      ? 'Memorial portrait, head and shoulders, as they were at the end of their life.'
+      : 'Head-and-shoulders portrait.',
+    playerLine(state, bible),
+    `Chapter: ${state.life.chapter}. Born as ${origin.name.toLowerCase()}; ${clipText(origin.description, 140)}`,
+    `Outfit: clothing of ${region?.name ?? 'their homeland'}, in their colour motif.`,
+    `Innate gift: ${talent.name}, hinted at subtly.`,
+    titles.length > 0 && `Known as: ${titles.slice(-3).join(', ')}.`,
+    final ? 'Mood: calm and dignified.' : 'Mood: looking toward the viewer, quietly determined.',
+    'Soft background in the palette colours.',
+  )
+}
+
+/** NPC first meeting: portrait, role, appearance, attitude to the player, location. */
+export function npcMoment(
+  npc: { name: string; role: string; appearance: string; attitude: string },
+  location: string,
+): string {
+  return lines(
+    `Head-and-shoulders portrait of ${npc.name}, ${npc.role}.`,
+    `Appearance: ${npc.appearance}.`,
+    `Attitude toward the viewer: ${npc.attitude}.`,
+    `Setting: ${location}, softly out of focus behind them.`,
+  )
+}
+
+/** Boss: low angle, towering, fills the frame, location, light. */
+export function bossMoment(boss: string, location: string, light: string): string {
+  return lines(
+    `Low-angle shot of ${boss}, towering and filling the frame.`,
+    `Location: ${location}. Light: ${light}.`,
+  )
+}
+
+/** Item or skill: a single object centred on a dark background, glowing in its tier colour, no hands. */
+export function itemMoment(name: string, description: string, tierColour: string): string {
+  return lines(
+    `A single object, centred: ${name}. ${clipText(description, 160)}`,
+    `Plain dark background. Glowing accents in ${tierColour}. No hands, no people.`,
+  )
+}
+
+/** The tier colours in words, for item and skill pictures. */
+export const TIER_COLOUR_WORDS: Readonly<Record<Rarity, string>> = {
+  Common: 'cool grey',
+  Uncommon: 'green',
+  Rare: 'blue',
+  Epic: 'purple',
+  Legendary: 'gold',
+  Mythic: 'red',
+  Unwritten: 'shifting black and white',
+}
+
+/** Major event: the player at the peak moment of the action, location, others present. */
+export function eventMoment(
+  state: GameState,
+  bible: WorldBible | null,
+  action: string,
+  others: string,
+): string {
+  const { here } = place(state, bible)
+  return lines(
+    `The peak moment of the action: ${action}.`,
+    playerLine(state, bible),
+    `Location: ${here.name}. Others present: ${others || 'none'}.`,
+  )
+}
+
+/**
+ * Severance: the player as glowing fate threads snap, the sky cracks like
+ * glass, black-and-white light breaks through the palette, defiant awe.
+ */
+export function severanceMoment(state: GameState, bible: WorldBible | null): string {
+  const { here } = place(state, bible)
+  return lines(
+    'The player stands as glowing fate threads snap around them.',
+    playerLine(state, bible),
+    `The sky over ${here.name} cracks like glass; black-and-white light breaks through the palette.`,
+    'Mood: defiant awe.',
+  )
 }
