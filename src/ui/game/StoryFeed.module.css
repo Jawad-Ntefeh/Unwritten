@@ -100,3 +100,26 @@
   font-style: italic;
   color: var(--quiet);
 }
+
+/* The read-aloud button by a passage: quiet until hovered. */
+.read {
+  margin-left: 0.5rem;
+  padding: 0 0.35rem;
+  min-width: 1.6rem;
+  font: inherit;
+  font-size: 0.75em;
+  line-height: 1.5;
+  vertical-align: 0.1em;
+  color: var(--quiet);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  cursor: pointer;
+  opacity: 0.7;
+}
+.read:hover,
+.read:focus-visible,
+.read[aria-pressed='true'] {
+  opacity: 1;
+  color: var(--text);
+  border-color: var(--edge);
+}

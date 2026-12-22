@@ -24,6 +24,7 @@ import { CombatWindow, InventoryWindow } from './CombatPanel'
 import { CraftingPanel } from './CraftingPanel'
 import { FateInspector, JournalWindow } from './DestinyPanel'
 import { EffectsPanel } from './EffectsPanel'
+import { SoundBoard } from './SoundBoard'
 import { ChronicleWindow } from './ChroniclePanel'
 import { StorySettingsWindow } from '../ui/StorySettings'
 import { ArtSettingsWindow } from '../ui/ArtSettings'
@@ -236,6 +237,7 @@ function ActiveRun({ state }: { state: GameState }) {
       <FateControls />
       <FateInspector state={state} />
       <EffectsPanel />
+      <SoundBoard />
 
       <div className={styles.section}>
         <h3>Pending events ({state.scheduled.length})</h3>

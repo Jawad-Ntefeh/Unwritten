@@ -4,6 +4,7 @@ import { useReducedMotion } from '../../theme/display'
 import { useFxPreview } from '../fxPreview'
 import { FateContext, fateLevel, SEVERANCE_SEEN_KEY } from './fate'
 import { Severance } from './Severance'
+import { sfx } from '../../useGameAudio'
 import styles from './fate.module.css'
 
 function seenFor(): string | null {
@@ -48,6 +49,8 @@ export function FateLayer({ state, children }: { state: GameState; children: Rea
       timer = setTimeout(
         () => {
           setTear((n) => n + 1)
+          // Fracture: a short tearing, bit-crushed noise with the tear lines.
+          sfx({ type: 'fate', stage: 'Fracture' })
           schedule()
         },
         12000 + Math.random() * 18000,

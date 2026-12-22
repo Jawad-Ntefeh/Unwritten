@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import { glitchText, letterPositions, useFate } from './fate'
+import { sfx } from '../../useGameAudio'
 import styles from './fate.module.css'
 
 /** A random delay between `min` and `max` ms. Cosmetic only; never game logic. */
 const between = (min: number, max: number) => min + Math.random() * (max - min)
 
 type Glitch = { text: string; ghost: boolean } | null
+
+/** Every header glitches on its own; their crackle is heard at most this often. */
+const CRACKLE_GAP_MS = 6000
+let lastCrackle = 0
 
 /**
  * A System header or notice line that misbehaves under fate pressure:
@@ -32,6 +37,11 @@ export function GlitchText({ text, ghost = false }: { text: string; ghost?: bool
       const showGhost = ghost && level >= 2 && Math.random() < 0.4
       const at = fracture ? [pick(), pick(), pick()] : [pick()]
       setGlitch({ text: glitchText(text, at, Math.floor(Math.random() * 7)), ghost: showGhost })
+      // Omens: a faint static crackle under the flicker.
+      if (!fracture && Date.now() - lastCrackle > CRACKLE_GAP_MS) {
+        lastCrackle = Date.now()
+        sfx({ type: 'fate', stage: 'Omens' })
+      }
       // Omens: under 150ms. Fracture: a moment longer, then it corrects itself.
       timer = setTimeout(
         () => {

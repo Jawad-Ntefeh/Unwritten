@@ -119,6 +119,10 @@ Current phase: 10 (balance tools done; all phases built). Update this line at th
 - Art AI pictures live in src/ai/art and the 'art' IndexedDB table (shrunk data: URLs), never
   in GameState. Art prompts use only player-visible facts. The UI must look complete with
   empty frames when there is no art key.
+- Audio lives in src/audio (AudioManager, synthesized System sounds, music, narration);
+  engine code never plays sound. Music files are listed in src/content/audioManifest.ts
+  and credited in docs/AUDIO_CREDITS.md (CC0 only). Narration takes NarrationItems built
+  from story text only. Voice AI recordings live in the 'voice' IndexedDB table.
 - Player screens live in src/ui (screens/ and game/) and show only what the player may know;
   debug-only tools and the hidden-fate inspector stay in src/debug.
 - Balance tools live in src/balance (pure, deterministic; bots play through applyAction only).

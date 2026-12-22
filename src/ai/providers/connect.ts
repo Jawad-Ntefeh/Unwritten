@@ -1,10 +1,11 @@
 import { AiError, type TextProvider, type TextRequest } from '../types'
 import type { ImageProvider, ImageRequest } from '../art/types'
+import type { SpeechProvider, SpeechRequest } from '../voice/types'
 import { redact } from './redact'
 import { providerById } from './registry'
 import { relayFetch } from './relay'
 import { resolvedValues, slotProblem, type SlotSettings } from './slots'
-import type { AdapterConfig } from './types'
+import type { AdapterConfig, Capability } from './types'
 
 /**
  * Builds the adapter a slot's settings name. Every error that comes out of
@@ -37,7 +38,7 @@ async function guard<T>(secrets: readonly string[], run: () => Promise<T>): Prom
 
 function configFor(
   settings: SlotSettings,
-  capability: 'text' | 'image',
+  capability: Capability,
   base: typeof fetch,
 ): AdapterConfig {
   return {
@@ -79,5 +80,23 @@ export async function connectImage(
     referenceImages: inner.referenceImages,
     checkModel: () => guard(secrets, () => inner.checkModel()),
     generateImage: (request: ImageRequest) => guard(secrets, () => inner.generateImage(request)),
+  }
+}
+
+export async function connectSpeech(
+  settings: SlotSettings,
+  base: typeof fetch = browserFetch,
+): Promise<SpeechProvider> {
+  const secrets = secretsOf(settings)
+  const problem = slotProblem(settings, 'voice')
+  if (problem) throw new AiError('auth', problem)
+  const def = providerById(settings.provider)
+  const factory = await def!.speech!()
+  const inner = await guard(secrets, async () => factory(configFor(settings, 'speech', base)))
+  return {
+    label: inner.label,
+    identity: inner.identity,
+    check: () => guard(secrets, () => inner.check()),
+    speak: (request: SpeechRequest) => guard(secrets, () => inner.speak(request)),
   }
 }

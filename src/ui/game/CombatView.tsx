@@ -15,6 +15,7 @@ import c from '../system/controls.module.css'
 import { InventoryList } from './InventoryActions'
 import styles from './game.module.css'
 import { monogram, turnOrder } from './turnOrder'
+import { sfx } from '../useGameAudio'
 import { useAct } from './useAct'
 
 interface Move {
@@ -150,7 +151,11 @@ export function CombatView({ state, portrait }: { state: GameState; portrait?: s
             key={m.key}
             className={`${c.button} ${m.primary ? c.primary : ''} ${styles.move}`}
             disabled={m.disabled}
-            onClick={m.run}
+            onClick={() => {
+              sfx({ type: 'select' })
+              m.run()
+            }}
+            onPointerEnter={() => !m.disabled && sfx({ type: 'hover' })}
           >
             {m.label}
             {m.meta && <span className={styles.moveMeta}>{m.meta}</span>}
