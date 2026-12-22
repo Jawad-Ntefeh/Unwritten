@@ -1,3 +1,4 @@
+import { recoverFatigue } from './growth'
 import { derivedStats, RuleError, type StepContext } from './character'
 import { INJURIES, injuryDef } from './injuries'
 import type { GameState, ItemDef } from './state'
@@ -42,6 +43,7 @@ export function hourlyRecovery(ctx: StepContext, hours: number): void {
     p.stamina + gain(max.maxStamina, FULL_RECOVERY_HOURS.stamina),
   )
   p.focus = Math.min(max.maxFocus, p.focus + gain(max.maxFocus, FULL_RECOVERY_HOURS.focus))
+  recoverFatigue(state, hours)
   const healed = state.character.injuries.filter(
     (i) => i.healsAt !== null && i.healsAt <= state.clock,
   )

@@ -1,3 +1,4 @@
+import { unwrittenBreakthrough } from './growth'
 import { derivedStats, RuleError, type StepContext } from './character'
 import { rarityIndex } from './rarity'
 import type { Rng } from './rng'
@@ -275,6 +276,7 @@ function updateStage(ctx: StepContext): void {
 function sever(ctx: StepContext): void {
   const d = ctx.state.destiny
   d.unwritten = true
+  unwrittenBreakthrough(ctx.state)
   for (const t of d.threads) {
     if (t.state !== 'Pending') continue
     t.state = 'Severed'

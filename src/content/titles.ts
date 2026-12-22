@@ -40,8 +40,8 @@ export const TITLES: TitleDef[] = [
     id: 'iron-discipline',
     name: 'Iron Discipline',
     rarity: 'Uncommon',
-    description: 'Train Body by 10 points.',
-    condition: { kind: 'statTrained', stat: 'Body', points: 10 },
+    description: 'Train Body by 6 points.',
+    condition: { kind: 'statTrained', stat: 'Body', points: 6 },
     modifiers: { stats: { Body: 1 } },
   },
   {

@@ -414,8 +414,8 @@ describe('encounters', () => {
       { type: 'skip', seasons: 30 },
       { type: 'debug/fight', enemyId: 'giant-rat' },
       { type: 'combat/observe' },
-      { type: 'combat/attack', skillId: null, target: 'e0' },
       { type: 'combat/defend' },
+      { type: 'combat/attack', skillId: null, target: 'e0' },
     ]
     const live = act(start, ...actions)
     expect(replay(start, actions)).toEqual(live)

@@ -26,7 +26,7 @@ import {
 export const THREAD_STATES = ['Pending', 'Fulfilled', 'Bent', 'Severed', 'Faded'] as const
 export type ThreadState = (typeof THREAD_STATES)[number]
 
-export const SAVE_SCHEMA_VERSION = 8
+export const SAVE_SCHEMA_VERSION = 9
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 export const RngStateSchema = z.tuple([uint32, uint32, uint32, uint32])
@@ -57,6 +57,8 @@ export const ModifiersSchema = z.object({
   stats: z.partialRecord(CoreStatSchema, z.number().int()).optional(),
   /** Multiplier on stat training gains, e.g. 1.25. */
   statGrowth: z.partialRecord(CoreStatSchema, z.number().min(0)).optional(),
+  /** Raises a stat's hidden potential while held: rare passives only (Epic and above). */
+  potential: z.partialRecord(CoreStatSchema, z.number().int().min(0)).optional(),
   /** Multiplier on skill practice gains per category. */
   skillGrowth: z.partialRecord(SkillCategorySchema, z.number().min(0)).optional(),
   /** Flat bonus to world stats, by world stat id. */
@@ -383,12 +385,16 @@ export const ScheduledEventSchema = z.object({
 export type ScheduledEvent = z.infer<typeof ScheduledEventSchema>
 
 export const StatProgressSchema = z.object({
-  /** Rolled at birth. */
+  /** Points from birth, everyday growth and level-ups. */
   base: z.number().int().min(0),
   /** Points gained by training. */
   trained: z.number().int().min(0),
-  /** Progress toward the next trained point. */
+  /** Progress toward the next point, in STAT_UNIT parts of a point. */
   xp: z.number().int().min(0),
+  /** Hidden: the most this stat can grow to, rolled at birth. Never shown. */
+  potential: z.number().int().min(1),
+  /** Hidden: potential raised later by breakthroughs. */
+  breakthrough: z.number().int().min(0),
 })
 export type StatProgress = z.infer<typeof StatProgressSchema>
 
@@ -408,6 +414,8 @@ export const CharacterSchema = z.object({
   skills: z.array(SkillStateSchema),
   titles: z.array(z.object({ defId: z.string().min(1), acquiredAt: z.number().int() })),
   awakened: z.boolean(),
+  /** Hidden: training fatigue per stat (by stat name, or 'world:id'); fades with rest. */
+  fatigue: z.record(z.string(), z.number().int().min(0)),
   /** Current HP, Stamina and Focus (maximums are derived from stats). */
   pools: z.object({
     hp: z.number().int().min(0),
@@ -486,6 +494,11 @@ export const GameStateSchema = z.object({
   schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
   runId: z.string().min(1),
   seed: z.string().min(1),
+  /**
+   * The save version this life was migrated from (null if it began under the
+   * current rules). A migrated life cannot be rebuilt by replaying its actions.
+   */
+  migratedFrom: z.number().int().nullable(),
   world: WorldRulesSchema,
   rng: RngStatesSchema,
   /** Minutes since the start of year 0 of the world calendar. */

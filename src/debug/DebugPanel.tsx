@@ -32,6 +32,7 @@ import { WorldPanel } from './WorldPanel'
 import { GENRES } from '../content/genres'
 import { TEST_WORLD } from '../content/testWorld'
 import { RarityLab } from './RarityLab'
+import { PotentialWindow } from './PotentialPanel'
 import { BalanceWindow } from './BalancePanel'
 import { clearHash } from './useHashFlag'
 
@@ -79,6 +80,7 @@ export function DebugPanel() {
       {status === 'active' && state && <InventoryWindow state={state} />}
       {status === 'active' && state && <CraftingPanel state={state} />}
       {status === 'active' && state && <StatusWindow state={state} />}
+      {status === 'active' && state && <PotentialWindow state={state} />}
       {status === 'active' && state && <WorldPanel state={state} />}
       <StorySettingsWindow />
       <ArtSettingsWindow />
@@ -321,6 +323,12 @@ function ReplayCheck({ state, history }: { state: GameState; history: Action[] }
   return (
     <div className={styles.section}>
       <h3>Determinism</h3>
+      {state.migratedFrom !== null && (
+        <p className={styles.note}>
+          This life was migrated from save version {state.migratedFrom} to the new growth rules, so
+          replaying its actions from the seed cannot rebuild it. Start a new life to check.
+        </p>
+      )}
       <button
         className={styles.button}
         onClick={() => {

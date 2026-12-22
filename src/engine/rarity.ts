@@ -33,7 +33,15 @@ export const BASE_ODDS: Readonly<RarityTable> = {
   Unwritten: 0,
 }
 
-export const ROLL_CATEGORIES = ['talent', 'skill', 'loot', 'material', 'craft', 'event'] as const
+export const ROLL_CATEGORIES = [
+  'talent',
+  'skill',
+  'loot',
+  'material',
+  'craft',
+  'event',
+  'growth',
+] as const
 export type RollCategory = (typeof ROLL_CATEGORIES)[number]
 
 /**
@@ -54,6 +62,8 @@ export const PITY_RULES: Readonly<Record<RollCategory, PityRule | null>> = {
   material: { softStart: 40, stepWeight: 150, maxBonus: 8_000 },
   craft: { softStart: 30, stepWeight: 200, maxBonus: 8_000 },
   event: { softStart: 30, stepWeight: 200, maxBonus: 6_000 },
+  /** Stat gains on level-up: no pity, so breakthroughs stay rare. */
+  growth: null,
 }
 
 /** Luck nudge: each point of Luck away from 10 scales Uncommon..Mythic by 1.5%, within limits. */

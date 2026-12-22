@@ -89,7 +89,9 @@ describe('game store (ironman)', () => {
     await store.getState().startRun({ seed: 'old' })
     const db = new UnwrittenDB(name)
     dbs.push(db)
-    await db.runs.update('current', { 'state.schemaVersion': 1 } as never)
+    const record = (await db.runs.get('current'))!
+    const old = { ...record.state, schemaVersion: 1 }
+    await db.runs.put({ ...record, state: old as never, stateHash: hashValue(old) })
     const reopened = open(name)
     await reopened.getState().init()
     expect(reopened.getState().status).toBe('outdated')

@@ -1,5 +1,27 @@
 # Changelog
 
+## Fix: progression pacing (balance fix)
+
+- Stats now take a lifetime to grow. Every number is in src/engine/growthConfig.ts.
+  - Scale: ordinary adult 10, trained professional 20, elite 30, legendary 45+ (hard max 65).
+  - Hidden potential per stat, rolled at birth (typically 18 to 30) and shifted by the Innate
+    Talent and its rarity. Players only see hints in words in [STATUS].
+  - Age caps as a share of potential: Childhood 35%, Youth 75%, Prime on 100%. Body and
+    Agility decline slowly in Decline and Twilight; the other stats do not.
+  - Diminishing returns: gain = base x age multiplier x (1 - current / cap)^2. Youth grows
+    fastest.
+  - Training and practice cost Stamina or Focus every hour, rest when it runs out, and
+    training tires: the same training gives less until the character rests.
+  - Everyday life grows core stats a little each season, toward an ordinary adult.
+  - Skill level-ups roll their stat gain on the rarity table (Common +0 to +1). Legendary and
+    Mythic rolls, Epic+ talents and becoming Unwritten can raise potential.
+- Saves from the previous version are migrated: stats are given potentials and clamped to the
+  new age caps. Older saves stay outdated.
+- Balance: a greedy-trainer bot and a 500-life pacing test (src/balance/pacing). [BALANCE]
+  has a Stat pacing simulator; #debug has a [POTENTIAL] window.
+- Bots: adventurers keep to safe roads and avoid fights until grown, train Body and Agility,
+  and seek fights no deeper than their body can take.
+
 ## Phase 10: balance tools
 
 - Balance tools (src/balance): pure and deterministic like the engine, and checked by a purity

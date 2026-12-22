@@ -1,5 +1,17 @@
 import { CHAPTER_PROFILES, chapterIndex } from './chapters'
 import { fateLuckPenalty, unwrittenWeight } from './destiny'
+import {
+  applyTalentPotential,
+  innateLuck,
+  levelUpGain,
+  newbornStat,
+  rollPotential,
+  hourCost,
+  trainingPool,
+  trainOneHour,
+} from './growth'
+import { PHYSICAL_AGE_PERCENT, TRAIN_POOL_COST_PERCENT } from './growthConfig'
+import { FULL_RECOVERY_HOURS } from './body'
 import { injuryDef } from './injuries'
 import { rarityAtLeast, rarityIndex, rollRarity, type Rarity } from './rarity'
 import { RngStreams, type Rng } from './rng'
@@ -27,13 +39,9 @@ import {
  * identical in every browser.
  */
 
-/** Stat XP per hour of training, before multipliers. */
-export const STAT_XP_PER_HOUR = 5
 /** Skill XP per hour of practice, before multipliers. */
 export const SKILL_XP_PER_HOUR = 10
-/** Most points any one stat can gain from training. */
-export const TRAINED_CAP = 50
-/** Stats affected by the body's age (chapter bodyFactor). */
+/** Stats affected by the body's age (see PHYSICAL_AGE_PERCENT). Stat growth rules: growth.ts. */
 export const PHYSICAL_STATS: readonly CoreStat[] = ['Body', 'Agility']
 /** Rarer skills are slower to learn. */
 export const SKILL_LEARN_RATE: Readonly<Record<Rarity, number>> = {
@@ -44,11 +52,6 @@ export const SKILL_LEARN_RATE: Readonly<Record<Rarity, number>> = {
   Legendary: 0.6,
   Mythic: 0.5,
   Unwritten: 0.5,
-}
-
-/** XP needed for the next trained point when `trained` points are already gained. */
-export function statPointCost(trained: number): number {
-  return 100 * (trained + 1)
 }
 
 /** XP needed to go from `level` to `level + 1`. */
@@ -130,23 +133,31 @@ export function pickByRarity<T extends { rarity: Rarity }>(
 // ---------------------------------------------------------------------------
 // Birth
 
-/** Rolls 3 x d5 (3 to 15, average 9). */
-function rollBaseStat(rng: Rng): number {
-  return rng.int(1, 5) + rng.int(1, 5) + rng.int(1, 5)
-}
-
-/** Rolls a new character at birth: base stats, world stats and Innate Talent. */
+/**
+ * Rolls a new character at birth: a hidden potential for every stat, a
+ * newborn's small share of it, world stats and the Innate Talent (which
+ * shifts the potential of the stats it touches).
+ */
 export function createCharacter(world: WorldRules, streams: RngStreams) {
   const rng = streams.get('character')
   const stats = {} as Record<CoreStat, StatProgress>
-  for (const stat of CORE_STATS) stats[stat] = { base: rollBaseStat(rng), trained: 0, xp: 0 }
+  for (const stat of CORE_STATS) stats[stat] = newbornStat(rng, rollPotential(rng))
   const worldStats: Record<string, StatProgress> = {}
   for (const ws of world.worldStats) {
-    worldStats[ws.id] = { base: rng.int(ws.start[0], ws.start[1]), trained: 0, xp: 0 }
+    const potential = rollPotential(rng)
+    worldStats[ws.id] = {
+      base: rng.int(ws.start[0], ws.start[1]),
+      trained: 0,
+      xp: 0,
+      potential,
+      breakthrough: 0,
+    }
   }
-  const roll = rollRarity(rng, { category: 'talent', luck: stats.Luck.base })
+  const luck = innateLuck(stats.Luck.potential)
+  const roll = rollRarity(rng, { category: 'talent', luck })
   const talent = pickByRarity(world.talents, roll.rarity, rng)
   if (!talent) throw new RuleError('World has no talents')
+  applyTalentPotential(stats, talent)
   const character: Character = {
     stats,
     worldStats,
@@ -155,6 +166,7 @@ export function createCharacter(world: WorldRules, streams: RngStreams) {
     skills: [],
     titles: [],
     awakened: false,
+    fatigue: {},
     pools: { hp: 0, stamina: 0, focus: 0 },
     injuries: [],
   }
@@ -174,22 +186,26 @@ export function activeModifiers(state: GameState): Modifiers[] {
   ]
 }
 
-function flatBonus(state: GameState, stat: CoreStat): number {
-  const mods = activeModifiers(state).reduce((sum, m) => sum + (m.stats?.[stat] ?? 0), 0)
+function flatBonus(state: GameState, stat: CoreStat, mods: readonly Modifiers[]): number {
+  const fromMods = mods.reduce((sum, m) => sum + (m.stats?.[stat] ?? 0), 0)
   const injuries = state.character.injuries.reduce(
     (sum, i) => sum + (injuryDef(i.id).stats[stat] ?? 0),
     0,
   )
   const fate = stat === 'Luck' ? fateLuckPenalty(state) : 0
-  return mods + injuries + fate
+  return fromMods + injuries + fate
 }
 
 /** Stat as used by every rule: base + trained + bonuses, scaled by age for physical stats. */
-export function effectiveStat(state: GameState, stat: CoreStat): number {
+export function effectiveStat(
+  state: GameState,
+  stat: CoreStat,
+  mods: readonly Modifiers[] = activeModifiers(state),
+): number {
   const p = state.character.stats[stat]
-  const raw = p.base + p.trained + flatBonus(state, stat)
-  const factor = PHYSICAL_STATS.includes(stat) ? CHAPTER_PROFILES[state.life.chapter].bodyFactor : 1
-  return Math.max(0, Math.round(raw * factor))
+  const raw = p.base + p.trained + flatBonus(state, stat, mods)
+  const percent = PHYSICAL_STATS.includes(stat) ? PHYSICAL_AGE_PERCENT[state.life.chapter] : 100
+  return Math.max(0, Math.round((raw * percent) / 100))
 }
 
 export function effectiveWorldStat(state: GameState, id: string): number {
@@ -206,7 +222,8 @@ export interface DerivedStats {
 }
 
 export function derivedStats(state: GameState): DerivedStats {
-  const s = (stat: CoreStat) => effectiveStat(state, stat)
+  const mods = activeModifiers(state)
+  const s = (stat: CoreStat) => effectiveStat(state, stat, mods)
   return {
     maxHp: 20 + 5 * s('Body') + 2 * s('Spirit'),
     maxStamina: 10 + 3 * s('Body') + 3 * s('Agility') + s('Spirit'),
@@ -247,41 +264,38 @@ export function resolveTrainTarget(world: WorldRules, target: string): TrainTarg
   throw new RuleError(`Cannot train "${target}".`)
 }
 
-/** Applies training for the minutes actually spent. Returns trained points gained. */
-export function trainStat(ctx: StepContext, target: TrainTarget, minutes: number): number {
-  const { state } = ctx
-  const progress =
-    target.kind === 'core'
-      ? state.character.stats[target.stat]
-      : state.character.worldStats[target.id]
-  if (!progress) throw new RuleError('Unknown training target')
-  const name =
-    target.kind === 'core'
-      ? target.stat
-      : (state.world.worldStats.find((w) => w.id === target.id)?.name ?? target.id)
+/** Names a training target for the log. */
+export function trainTargetName(world: WorldRules, target: TrainTarget): string {
+  return target.kind === 'core'
+    ? target.stat
+    : (world.worldStats.find((w) => w.id === target.id)?.name ?? target.id)
+}
 
-  const growth = CHAPTER_PROFILES[state.life.chapter].growthRate
-  const mult = statGrowthMultiplier(state, target.kind === 'core' ? target.stat : null)
-  const xp = Math.floor((minutes / 60) * STAT_XP_PER_HOUR * growth * mult)
+/**
+ * Pays for one hour of effort from Stamina or Focus. Returns 0 when paid;
+ * otherwise the whole hours of rest it takes before it can be, changing nothing.
+ */
+export function payForHour(state: GameState, pool: 'stamina' | 'focus', percent: number): number {
+  const max = derivedStats(state)
+  const full = pool === 'stamina' ? max.maxStamina : max.maxFocus
+  const cost = hourCost(full, percent)
+  const missing = cost - state.character.pools[pool]
+  if (missing > 0) return Math.ceil(missing / Math.ceil(full / FULL_RECOVERY_HOURS[pool]))
+  state.character.pools[pool] -= cost
+  return 0
+}
 
-  let gained = 0
-  if (progress.trained < TRAINED_CAP) {
-    progress.xp += xp
-    while (progress.trained < TRAINED_CAP && progress.xp >= statPointCost(progress.trained)) {
-      progress.xp -= statPointCost(progress.trained)
-      progress.trained += 1
-      gained += 1
-    }
-    if (progress.trained >= TRAINED_CAP) progress.xp = 0
-  }
-  const hours = Math.floor(minutes / 60)
-  ctx.log(
-    'train',
-    gained > 0
-      ? `You train ${name} for ${hours} hours. ${name} +${gained}.`
-      : `You train ${name} for ${hours} hours.`,
-  )
-  return gained
+/**
+ * One hour of training if Stamina or Focus can pay for it. Otherwise returns
+ * how many whole hours of rest it takes before it can (`rest`), and changes nothing.
+ */
+export function trainHour(
+  state: GameState,
+  target: TrainTarget,
+): { gained: number; rest: 0 } | { gained: 0; rest: number } {
+  const rest = payForHour(state, trainingPool(target), TRAIN_POOL_COST_PERCENT)
+  if (rest > 0) return { gained: 0, rest }
+  return { gained: trainOneHour(state, target), rest: 0 }
 }
 
 // ---------------------------------------------------------------------------
@@ -331,6 +345,15 @@ export function addSkillXp(ctx: StepContext, skill: SkillState, xp: number): voi
     skill.xp -= skillXpToNext(skill.level)
     skill.level += 1
     ctx.log('skill', `${def.name} reaches level ${skill.level}.`)
+    const rng = ctx.streams.get('skills')
+    const gain = levelUpGain(ctx.state, def.category, effectiveStat(ctx.state, 'Luck'), rng)
+    if (gain.breakthrough > 0) {
+      ctx.log(
+        'skill',
+        `[BREAKTHROUGH] Something in you gives way. Your ${gain.stat} can grow further than before.`,
+      )
+    }
+    if (gain.points > 0) ctx.log('skill', `${gain.stat} +${gain.points}.`)
     def = tryEvolve(ctx, skill, def)
   }
   if (skill.level >= def.maxLevel) skill.xp = 0

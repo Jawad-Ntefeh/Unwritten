@@ -49,7 +49,11 @@ export function GrowthActions({ state }: { state: GameState }) {
             ))}
           </div>
         </div>
-        <p className={c.note}>Young bodies and minds grow fastest.</p>
+        <p className={c.note}>
+          Training costs Stamina (Body, Agility) or Focus (the rest); when you run out, you rest.
+          Training the same thing again and again gives less until you rest. Youth grows fastest,
+          and a child can only grow so far.
+        </p>
       </div>
       <div className={c.section}>
         <h3 className={c.heading}>Practise</h3>

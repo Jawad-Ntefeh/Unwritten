@@ -1,6 +1,7 @@
 import { GENRES } from '../content/genres'
 import { fightWorld, simulateFight, type FightSample } from './fights'
 import type { BalanceJob, BalanceReply } from './messages'
+import { simulatePacing, type PacingSample } from './pacing'
 import { simulateBatchLife, type LifeSample } from './simulate'
 
 /**
@@ -25,6 +26,14 @@ export async function runJob(
         await pause()
       }
       send({ type: 'lives-done', id: job.id, samples })
+    } else if (job.type === 'pacing') {
+      const samples: PacingSample[] = []
+      for (let i = 0; i < job.lives; i++) {
+        samples.push(simulatePacing({ template, seed: `${job.baseSeed}-${i + 1}` }))
+        send({ type: 'progress', id: job.id, done: i + 1, total: job.lives })
+        await pause()
+      }
+      send({ type: 'pacing-done', id: job.id, samples })
     } else {
       const world = fightWorld({ template, worldSeed: job.worldSeed })
       const samples: (FightSample | null)[] = []

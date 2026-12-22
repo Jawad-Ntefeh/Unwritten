@@ -11,6 +11,7 @@ import {
   type Action,
   type EndingType,
   type GenreTemplate,
+  type GameState,
   type Rarity,
   type WorldRules,
 } from '../engine'
@@ -23,6 +24,14 @@ import { fallbackAction, nextAction, type FateStance, type Policy } from './bots
 
 /** Safety net: a life that takes more actions than this is stopped and reported. */
 export const MAX_ACTIONS_PER_LIFE = 6000
+
+/**
+ * Simulations keep only the end of the life log: no rule reads it, and copying
+ * a long log on every action is most of a simulation's cost.
+ */
+export function trimLog(state: GameState): GameState {
+  return state.log.length > 200 ? { ...state, log: state.log.slice(-50) } : state
+}
 
 export interface LifeSample {
   seed: string
@@ -99,6 +108,7 @@ export function simulateLife(options: LifeOptions): LifeSample {
       state = applyAction(state, action).state
     }
     actions += 1
+    state = trimLog(state)
     if (!before.combat && state.combat) fights += 1
     if (before.combat && !state.combat && state.life.alive) {
       if (action.type === 'combat/flee') fled += 1

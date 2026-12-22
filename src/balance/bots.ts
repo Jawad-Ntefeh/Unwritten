@@ -1,5 +1,7 @@
 import {
   combatSkills,
+  CORE_STATS,
+  effectiveStat,
   derivedStats,
   exitsFrom,
   fleeChance,
@@ -16,6 +18,7 @@ import {
   seasonsPerYear,
   slotCandidates,
   type Action,
+  type CoreStat,
   type FateCondition,
   type GameState,
   type Location,
@@ -29,7 +32,7 @@ import {
  * replays like any other.
  */
 
-export const POLICIES = ['drifter', 'adventurer', 'scholar'] as const
+export const POLICIES = ['drifter', 'adventurer', 'scholar', 'greedy'] as const
 export type Policy = (typeof POLICIES)[number]
 
 export const STANCES = ['follow', 'defy', 'random'] as const
@@ -38,6 +41,8 @@ export type FateStance = (typeof STANCES)[number]
 
 export const POLICY_INFO: Readonly<Record<Policy, string>> = {
   drifter: 'Lets the years pass, a year at a time. Fights only what finds them.',
+  greedy:
+    'Trains its best stat for a week every season from birth, then skips the rest of the season. Tests stat pacing.',
   adventurer:
     'Each season: explores, travels, trains, practises, talks and recruits, then lets the season pass.',
   scholar: 'Each season: studies, gathers and crafts at settlements, trains Mind, then rests.',
@@ -58,6 +63,8 @@ export interface BotContext {
   busySeasons: Set<number>
   /** Steps taken toward fate's goals in the current season (see `seekAction`). */
   seeking?: { season: number; steps: number }
+  /** The greedy bot's chosen stat: its best at the first training, kept for life. */
+  focus?: CoreStat
 }
 
 /** Steps a bot that follows fate may spend each season on a revealed thread's goal. */
@@ -118,17 +125,36 @@ function seasonIndex(state: GameState): number {
 
 const pass: Action = { type: 'skip', seasons: 1 }
 
+/** Most dangerous road a bot takes before it is ready to fight. */
+const SAFE_DANGER = 1
+
+/** Body and Agility a sensible person wants before looking for fights (ordinary adult: 10). */
+export const FIGHT_READY_STAT = 8
+
+/** A sensible bot goes looking for danger only once grown enough to face it. */
+export function readyToFight(state: GameState): boolean {
+  return (
+    state.life.chapter !== 'Childhood' &&
+    effectiveStat(state, 'Body') >= FIGHT_READY_STAT &&
+    effectiveStat(state, 'Agility') >= FIGHT_READY_STAT
+  )
+}
+
 function adventurerActivity(state: GameState, bot: BotContext): Action[] {
   const here = locationById(state.world, state.location.current)
   const options: Action[] = []
-  const exits = exitsFrom(state, here.id)
+  // Until grown enough to fight, keep to the safer roads.
+  const ready = readyToFight(state)
+  const exits = exitsFrom(state, here.id).filter((e) => ready || e.route.danger <= SAFE_DANGER)
   if (exits.length > 0) {
     const fresh = exits.filter((e) => !state.location.visited.includes(e.to.id))
     const exit = bot.rng.pick(fresh.length > 0 ? fresh : exits)
     options.push({ type: 'travel', to: exit.to.id })
   }
-  if (state.life.chapter !== 'Childhood') options.push({ type: 'explore', hours: 8 })
-  const target = bot.rng.pick(['Body', 'Agility', 'Spirit', 'Presence', 'Mind'])
+  if (readyToFight(state)) options.push({ type: 'explore', hours: 8 })
+  // A fighter trains the weaker of its two fighting stats.
+  const target =
+    effectiveStat(state, 'Body') <= effectiveStat(state, 'Agility') ? 'Body' : 'Agility'
   options.push({ type: 'train', target, hours: 24 })
   const skills = state.world.skills.filter(
     (d) => state.character.skills.some((s) => s.defId === d.id) || d.learnable,
@@ -177,9 +203,11 @@ function stepToward(state: GameState, goal: (loc: Location) => boolean): Action 
   const start = state.location.current
   const firstHop = new Map<string, string>([[start, '']])
   const queue = [start]
+  const ready = readyToFight(state)
   while (queue.length > 0) {
     const id = queue.shift()!
     for (const exit of exitsFrom(state, id)) {
+      if (!ready && exit.route.danger > SAFE_DANGER) continue
       if (firstHop.has(exit.to.id)) continue
       const hop = id === start ? exit.to.id : firstHop.get(id)!
       if (goal(exit.to)) return { type: 'travel', to: hop }
@@ -216,7 +244,7 @@ function stepFor(state: GameState, c: FateCondition, bot: BotContext): Action | 
     }
     case 'defeatTier': {
       // Work up one tier at a time, and only when rested.
-      if (state.life.chapter === 'Childhood' || hpFraction(state) < 0.8) return null
+      if (!readyToFight(state) || hpFraction(state) < 0.8) return null
       // A sensible fighter: no deeper than their best attack skill can answer.
       const attack = Math.max(
         0,
@@ -224,7 +252,12 @@ function stepFor(state: GameState, c: FateCondition, bot: BotContext): Action | 
           .filter((d) => d.combat?.kind === 'attack')
           .map((d) => state.character.skills.find((s) => s.defId === d.id)?.level ?? 0),
       )
-      const danger = Math.min(c.tier - 1, state.deeds.maxTierDefeated + 1, attack + 1)
+      // ...and no deeper than its body can take (an ordinary adult: danger 3).
+      const body = Math.min(effectiveStat(state, 'Body'), effectiveStat(state, 'Agility')) - 7
+      const danger = Math.max(
+        0,
+        Math.min(c.tier - 1, state.deeds.maxTierDefeated + 1, attack + 1, body),
+      )
       if (here.danger >= danger && here.danger <= danger + 1) return { type: 'explore', hours: 8 }
       return stepToward(state, (l) => l.danger >= danger && l.danger <= danger + 1)
     }
@@ -302,11 +335,26 @@ export function seekAction(state: GameState, bot: BotContext): Action | null {
   return null
 }
 
+/** The stat this person is best at right now (ties: the first). */
+export function bestStat(state: GameState): CoreStat {
+  return [...CORE_STATS].sort((a, b) => effectiveStat(state, b) - effectiveStat(state, a))[0]!
+}
+
+/** Greedy: a week of training on the best stat each season, then skip the rest of it. */
+function greedyAction(state: GameState, bot: BotContext): Action {
+  const season = seasonIndex(state)
+  if (bot.busySeasons.has(season)) return pass
+  bot.busySeasons.add(season)
+  bot.focus ??= bestStat(state)
+  return { type: 'train', target: bot.focus, hours: 168 }
+}
+
 /** The next action for this bot. The engine may still refuse it (see `fallbackAction`). */
 export function nextAction(state: GameState, bot: BotContext): Action {
   if (state.combat) return combatAction(state)
   const fate = fateAction(state, bot)
   if (fate) return fate
+  if (bot.policy === 'greedy') return greedyAction(state, bot)
   if (bot.policy === 'drifter') {
     return { type: 'skip', seasons: seasonsPerYear(state.world.calendar) }
   }

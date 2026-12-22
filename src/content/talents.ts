@@ -84,14 +84,22 @@ export const TALENTS: TalentDef[] = [
     name: 'Heaven-Forged Meridians',
     rarity: 'Epic',
     description: 'The world’s power flows through you without resistance.',
-    modifiers: { skillGrowth: { arcane: 1.5 }, worldStats: { aether: 3 } },
+    modifiers: {
+      skillGrowth: { arcane: 1.5 },
+      worldStats: { aether: 3 },
+      potential: { Spirit: 2 },
+    },
   },
   {
     id: 'hundred-hands',
     name: 'Hundred Hands',
     rarity: 'Epic',
     description: 'Any tool in your hands feels like an old friend.',
-    modifiers: { stats: { Agility: 2 }, skillGrowth: { craft: 1.5, gathering: 1.2 } },
+    modifiers: {
+      stats: { Agility: 2 },
+      skillGrowth: { craft: 1.5, gathering: 1.2 },
+      potential: { Agility: 2 },
+    },
   },
   // Legendary
   {
@@ -99,14 +107,22 @@ export const TALENTS: TalentDef[] = [
     name: "Sage's Rebirth",
     rarity: 'Legendary',
     description: 'You remember more of your past life than you should.',
-    modifiers: { stats: { Mind: 4 }, skillGrowth: { knowledge: 1.5, arcane: 1.2 } },
+    modifiers: {
+      stats: { Mind: 4 },
+      skillGrowth: { knowledge: 1.5, arcane: 1.2 },
+      potential: { Mind: 3 },
+    },
   },
   {
     id: 'dragon-heart',
     name: 'Dragon Heart',
     rarity: 'Legendary',
     description: 'Something ancient beats in your chest.',
-    modifiers: { stats: { Body: 4, Spirit: 2 }, skillGrowth: { combat: 1.3 } },
+    modifiers: {
+      stats: { Body: 4, Spirit: 2 },
+      skillGrowth: { combat: 1.3 },
+      potential: { Body: 3, Spirit: 1 },
+    },
   },
   // Mythic
   {
@@ -116,6 +132,7 @@ export const TALENTS: TalentDef[] = [
     description: 'Every skill you ever had in your old life is waiting to be remembered.',
     modifiers: {
       statGrowth: { Body: 1.5, Agility: 1.5, Mind: 1.5, Spirit: 1.5, Presence: 1.5, Luck: 1.5 },
+      potential: { Body: 2, Agility: 2, Mind: 2, Spirit: 2, Presence: 2, Luck: 2 },
       skillGrowth: {
         combat: 1.3,
         arcane: 1.3,
