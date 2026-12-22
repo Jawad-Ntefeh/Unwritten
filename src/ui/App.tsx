@@ -9,6 +9,9 @@ import { EndingScreen } from './screens/EndingScreen'
 import { GameScreen } from './screens/GameScreen'
 import { WorldSelect } from './screens/WorldSelect'
 import { StorySettingsWindow } from './StorySettings'
+import { ArtSettingsWindow } from './ArtSettings'
+import { SystemNotices } from './system/SystemNotices'
+import { getArtStore } from './artStore'
 import c from './system/controls.module.css'
 import styles from './screens/Screens.module.css'
 
@@ -26,6 +29,7 @@ export function App() {
   useEffect(() => {
     void getGameStore().getState().init()
     getStoryStore()
+    getArtStore()
   }, [])
 
   const go = (target: HomeTarget) => {
@@ -55,8 +59,10 @@ export function App() {
             </button>
           </div>
           <StorySettingsWindow />
+          <ArtSettingsWindow />
         </main>
       )}
+      {(shown === 'game' || shown === 'ending') && <SystemNotices />}
       {debugOpen && <DebugPanel />}
     </>
   )

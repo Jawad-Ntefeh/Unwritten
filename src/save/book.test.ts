@@ -78,3 +78,36 @@ describe('Book of Lives', () => {
     expect((await listBook(db)).map((e) => e.runId)).toEqual(['b', 'c', 'a'])
   })
 })
+
+describe('Book of Lives portraits', () => {
+  const png =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+
+  it('keeps the final portrait and clears the run pictures', async () => {
+    const db = freshDb()
+    const s = deadLife('painted')
+    await saveRun(db, s, [])
+    await db.art.put({
+      id: 'painted:art:final',
+      runId: 'painted',
+      key: 'final',
+      kind: 'final',
+      chapter: 'Childhood',
+      ageYears: 0,
+      url: png,
+      prompt: 'p',
+      createdAt: 1,
+    })
+    await closeLife(db, { ...entry(s), portrait: png })
+    expect(await db.art.count()).toBe(0)
+    expect((await listBook(db))[0]!.portrait).toBe(png)
+  })
+
+  it('refuses a portrait that is not an image', async () => {
+    const db = freshDb()
+    const s = deadLife('bad-portrait')
+    await saveRun(db, s, [])
+    await expect(closeLife(db, { ...entry(s), portrait: 'javascript:alert(1)' })).rejects.toThrow()
+    expect(await db.runs.count()).toBe(1)
+  })
+})

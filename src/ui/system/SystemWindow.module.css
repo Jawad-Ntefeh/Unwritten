@@ -1,4 +1,5 @@
 .window {
+  position: relative;
   background: rgba(8, 16, 24, 0.82);
   border: 1px solid rgba(0, 229, 255, 0.45);
   border-radius: 4px;
@@ -34,4 +35,29 @@
 
 .body {
   padding: 0.75rem;
+}
+
+/* Corner brackets, the System look. */
+.window::before,
+.window::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: #7ff6ff;
+  border-style: solid;
+  filter: drop-shadow(0 0 3px rgba(0, 229, 255, 0.8));
+}
+
+.window::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+
+.window::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
 }

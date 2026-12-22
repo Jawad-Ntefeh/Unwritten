@@ -58,7 +58,7 @@ export function HomeScreen({ onGo }: { onGo: (target: HomeTarget) => void }) {
             Book of Lives
           </button>
           <button className={c.button} onClick={() => onGo('settings')}>
-            Story settings
+            Settings
           </button>
         </nav>
       </div>

@@ -41,7 +41,7 @@ export interface GameStoreState {
   init(): Promise<void>
   loadBook(): Promise<void>
   /** Writes the ended life into the Book of Lives and clears it, so a new life can begin. */
-  closeLife(ending: BookOfLivesEntry['ending']): Promise<boolean>
+  closeLife(ending: BookOfLivesEntry['ending'], portrait?: string | null): Promise<boolean>
   /** `world` is a fixed world or a function building one from the run seed. */
   startRun(options?: {
     seed?: string
@@ -81,12 +81,12 @@ export function createGameStore(db: UnwrittenDB) {
       }
     },
 
-    async closeLife(ending) {
+    async closeLife(ending, portrait = null) {
       const { state, busy } = get()
       if (busy || !state || state.life.alive) return false
       set({ busy: true })
       try {
-        await closeLife(db, { ...lifeRecord(state), endedAt: Date.now(), ending, portrait: null })
+        await closeLife(db, { ...lifeRecord(state), endedAt: Date.now(), ending, portrait })
         set({
           status: 'none',
           state: null,

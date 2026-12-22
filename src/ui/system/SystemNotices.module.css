@@ -1,0 +1,78 @@
+.stack {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 50;
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 1rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.notice {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  text-align: left;
+  font: inherit;
+  color: #e6fbff;
+  cursor: pointer;
+  background: rgba(6, 14, 22, 0.94);
+  border: 1px solid rgba(0, 229, 255, 0.6);
+  border-radius: 3px;
+  box-shadow:
+    0 0 14px rgba(0, 229, 255, 0.3),
+    inset 0 0 16px rgba(0, 229, 255, 0.08);
+  backdrop-filter: blur(6px);
+  transform-origin: top center;
+}
+
+.header {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #9ff3ff;
+  text-shadow: 0 0 6px rgba(0, 229, 255, 0.5);
+}
+
+.body {
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.major {
+  border-width: 2px;
+  box-shadow:
+    0 0 24px rgba(0, 229, 255, 0.45),
+    inset 0 0 22px rgba(0, 229, 255, 0.12);
+}
+
+.Epic {
+  border-color: rgba(181, 123, 255, 0.8);
+}
+
+.Legendary {
+  border-color: rgba(255, 201, 74, 0.85);
+  box-shadow:
+    0 0 26px rgba(255, 201, 74, 0.45),
+    inset 0 0 20px rgba(255, 201, 74, 0.1);
+}
+
+.Mythic {
+  border-color: rgba(255, 77, 94, 0.9);
+  box-shadow:
+    0 0 28px rgba(255, 77, 94, 0.5),
+    inset 0 0 20px rgba(255, 77, 94, 0.12);
+}
+
+.Unwritten {
+  border-color: #fff;
+  box-shadow:
+    0 0 26px rgba(255, 255, 255, 0.5),
+    inset 0 0 20px rgba(255, 255, 255, 0.1);
+}

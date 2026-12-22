@@ -4,6 +4,7 @@ import { useGame } from '../gameStore'
 import { RarityText } from '../system/RarityText'
 import { SystemWindow } from '../system/SystemWindow'
 import c from '../system/controls.module.css'
+import { Portrait } from '../art/Portrait'
 import styles from './Screens.module.css'
 
 const THREAD_WORD = {
@@ -86,8 +87,13 @@ export function BookScreen({ onBack }: { onBack: () => void }) {
         <ol className={styles.book}>
           {book.map((e) => (
             <li key={e.id ?? e.runId} className={styles.entry}>
-              <h3 className={styles.entryTitle}>{e.ending.title}</h3>
-              <p className={styles.epitaph}>“{e.ending.epitaph}”</p>
+              <div className={styles.entryHead}>
+                <Portrait url={e.portrait} size="medium" label={`Portrait: ${e.ending.title}`} />
+                <div>
+                  <h3 className={styles.entryTitle}>{e.ending.title}</h3>
+                  <p className={styles.epitaph}>“{e.ending.epitaph}”</p>
+                </div>
+              </div>
               <details>
                 <summary className={c.note}>The ending</summary>
                 <p className={styles.endingText}>{e.ending.text}</p>

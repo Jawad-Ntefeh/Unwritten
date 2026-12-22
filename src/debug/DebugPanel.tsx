@@ -25,6 +25,8 @@ import { CraftingPanel } from './CraftingPanel'
 import { FateInspector, JournalWindow } from './DestinyPanel'
 import { ChronicleWindow } from './ChroniclePanel'
 import { StorySettingsWindow } from '../ui/StorySettings'
+import { ArtSettingsWindow } from '../ui/ArtSettings'
+import { ArtDebugWindow } from './ArtDebug'
 import { GrowthControls } from './GrowthControls'
 import { WorldPanel } from './WorldPanel'
 import { GENRES } from '../content/genres'
@@ -77,6 +79,8 @@ export function DebugPanel() {
       {status === 'active' && state && <StatusWindow state={state} />}
       {status === 'active' && state && <WorldPanel state={state} />}
       <StorySettingsWindow />
+      <ArtSettingsWindow />
+      <ArtDebugWindow />
       <SystemWindow title="RARITY LAB">
         <RarityLab
           key={state?.runId ?? 'none'}
