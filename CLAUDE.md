@@ -68,7 +68,7 @@ and storage names are prefixed with 'unwritten'.
 1 Engine core | 2 Character and rarity | 3 World and navigation | 4 Combat |
 5 Gathering, study, crafting | 6 Destiny | 7 Story AI | 8 Full run loop |
 9 Art AI and System UI | 10 Balance tools
-Current phase: 4 (combat done). Update this line at the end of every phase.
+Current phase: 5 (gathering, study and crafting done). Update this line at the end of every phase.
 
 ## Conventions
 - Content is data-driven: typed objects in src/content. Genre templates live in

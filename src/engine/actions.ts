@@ -34,6 +34,21 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('explore'), hours: z.number().int() }),
   /** Scene speed: use a consumable outside combat. */
   z.object({ type: z.literal('useItem'), itemId: z.string().min(1) }),
+  /** Daily speed: gather one kind of material here, in 2-hour blocks. */
+  z.object({ type: z.literal('gather'), kind: z.string().min(1), hours: z.number().int() }),
+  /** Daily speed: study a field of knowledge at a settlement or library. */
+  z.object({ type: z.literal('study'), fieldId: z.string().min(1), hours: z.number().int() }),
+  /** Daily speed: craft a recipe; `inputs[i]` is the item used for slot i. */
+  z.object({
+    type: z.literal('craft'),
+    recipeId: z.string().min(1),
+    inputs: z.array(z.string().min(1)).max(8),
+  }),
+  /** Daily speed: refine a piece of gear with one ore. Can break it from +3. */
+  z.object({ type: z.literal('refine'), gearUid: z.string().min(1), oreId: z.string().min(1) }),
+  /** Scene speed: put on or take off gear. */
+  z.object({ type: z.literal('equip'), gearUid: z.string().min(1) }),
+  z.object({ type: z.literal('unequip'), slot: z.enum(['weapon', 'armor']) }),
   /** Combat: attack with a skill (null = basic Strike). */
   z.object({
     type: z.literal('combat/attack'),
@@ -52,6 +67,12 @@ export const ActionSchema = z.discriminatedUnion('type', [
     type: z.literal('debug/give'),
     itemId: z.string().min(1),
     qty: z.number().int().min(1).max(99),
+  }),
+  /** Developer tool: add knowledge levels to a field. */
+  z.object({
+    type: z.literal('debug/knowledge'),
+    fieldId: z.string().min(1),
+    levels: z.number().int().min(-10).max(10),
   }),
   /** Developer tool: set current HP. */
   z.object({ type: z.literal('debug/setHp'), hp: z.number().int().min(1) }),

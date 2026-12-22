@@ -83,11 +83,19 @@ export function itemDef(state: GameState, id: string): ItemDef {
 }
 
 export function itemCount(state: GameState, id: string): number {
+  if (itemDef(state, id).kind === 'gear') return state.gear.filter((g) => g.itemId === id).length
   return state.inventory.find((s) => s.itemId === id)?.qty ?? 0
 }
 
+/** Adds items. Gear is not stacked: each piece is its own entry with a refine level. */
 export function addItem(state: GameState, id: string, qty = 1): void {
-  itemDef(state, id)
+  if (itemDef(state, id).kind === 'gear') {
+    for (let i = 0; i < qty; i++) {
+      state.gear.push({ uid: `g${state.nextGearId}`, itemId: id, refine: 0 })
+      state.nextGearId += 1
+    }
+    return
+  }
   const stack = state.inventory.find((s) => s.itemId === id)
   if (stack) stack.qty += qty
   else state.inventory.push({ itemId: id, qty })

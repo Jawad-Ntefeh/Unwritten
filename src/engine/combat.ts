@@ -5,13 +5,15 @@ import {
   effectiveStat,
   findSkill,
   hasPassive,
+  noteFind,
   pickByRarity,
   RuleError,
   skillDef,
   type StepContext,
 } from './character'
+import { gearBonus } from './crafting'
 import { INJURY_CHANCE, INJURY_HP_PERCENT } from './injuries'
-import { rarityIndex, rollRarity } from './rarity'
+import { rollRarity } from './rarity'
 import type { CombatState, EnemyDef, GameState, SkillDef } from './state'
 import type { Location, Region } from './worldTypes'
 
@@ -142,7 +144,8 @@ function enemyAttack(ctx: StepContext, name: string, def: EnemyDef): void {
   }
   const power = special ? special.power : def.attack
   const raw = power + rng.int(0, Math.floor(power / 2))
-  let damage = Math.max(1, raw - Math.floor(effectiveStat(state, 'Body') / 2))
+  const armor = gearBonus(state).defense
+  let damage = Math.max(1, raw - Math.floor(effectiveStat(state, 'Body') / 2) - armor)
   if (combat.defending) damage = Math.max(1, Math.floor((damage * DEFEND_DAMAGE_PERCENT) / 100))
   const pools = state.character.pools
   pools.hp = Math.max(0, pools.hp - damage)
@@ -252,7 +255,7 @@ export function combatAttack(ctx: StepContext, skillId: string | null, target: s
     state.character.pools.focus -= sd.combat.focus
   }
 
-  const raw = power + effectiveStat(state, scaling)
+  const raw = power + effectiveStat(state, scaling) + gearBonus(state).attack
   let percent = 100
   if (tags.some((t) => def.weak.includes(t))) percent += WEAK_BONUS_PERCENT
   if (tags.some((t) => def.resist.includes(t))) percent -= RESIST_PENALTY_PERCENT
@@ -419,10 +422,7 @@ function victory(ctx: StepContext): boolean {
     if (!item) continue
     addItem(state, item.id)
     ctx.log('loot', `[LOOT] ${item.name} [${item.rarity}] from ${e.name}.`)
-    const rarest = state.rarestFind
-    if (!rarest || rarityIndex(item.rarity) > rarityIndex(rarest.rarity)) {
-      state.rarestFind = { rarity: item.rarity, label: `Item: ${item.name}`, at: state.clock }
-    }
+    noteFind(ctx, item.rarity, `Item: ${item.name}`)
   }
   state.combat = null
   return true

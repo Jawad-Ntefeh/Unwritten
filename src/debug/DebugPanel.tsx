@@ -20,6 +20,7 @@ import { StatusWindow } from '../ui/system/StatusWindow'
 import { SystemWindow } from '../ui/system/SystemWindow'
 import styles from './DebugPanel.module.css'
 import { CombatWindow, InventoryWindow } from './CombatPanel'
+import { CraftingPanel } from './CraftingPanel'
 import { GrowthControls } from './GrowthControls'
 import { WorldPanel } from './WorldPanel'
 import { GENRES } from '../content/genres'
@@ -66,6 +67,7 @@ export function DebugPanel() {
         {status === 'active' && state && <ActiveRun state={state} />}
       </SystemWindow>
       {status === 'active' && state && <InventoryWindow state={state} />}
+      {status === 'active' && state && <CraftingPanel state={state} />}
       {status === 'active' && state && <StatusWindow state={state} />}
       {status === 'active' && state && <WorldPanel state={state} />}
       <SystemWindow title="RARITY LAB">

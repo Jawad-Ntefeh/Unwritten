@@ -3,6 +3,8 @@ import { RngStreams } from './rng'
 import type {
   EnemyDef,
   ItemDef,
+  KnowledgeDef,
+  RecipeDef,
   SkillDef,
   SkipEventDef,
   TagCombo,
@@ -65,6 +67,10 @@ export interface GenreTemplate {
   /** Enemies are given to regions by tier, so danger decides what roams where. */
   enemies: EnemyDef[]
   combos: TagCombo[]
+  knowledge: KnowledgeDef[]
+  recipes: RecipeDef[]
+  /** Location kinds where study goes twice as fast. */
+  studyBonusKinds: string[]
   startingItems: { itemId: string; qty: number }[]
   regionNames: string[]
   regionDescriptions: string[]
@@ -291,6 +297,9 @@ export function generateWorld(template: GenreTemplate, seed: string): WorldRules
     items: structuredClone(template.items),
     enemies: structuredClone(template.enemies),
     combos: structuredClone(template.combos),
+    knowledge: structuredClone(template.knowledge),
+    recipes: structuredClone(template.recipes),
+    studyBonusKinds: [...template.studyBonusKinds],
     startingItems: structuredClone(template.startingItems),
     regions,
     locations,
