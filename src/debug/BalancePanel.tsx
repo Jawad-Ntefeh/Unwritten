@@ -191,6 +191,7 @@ function LifeSimulator() {
         </button>
       </div>
       {job.progress && <Progress {...job.progress} onCancel={job.cancel} />}
+      {job.note && <p className={styles.note}>{job.note}</p>}
       {job.error && <p className={styles.error}>{job.error}</p>}
       {summary && samples && (
         <>
@@ -366,6 +367,7 @@ function FightSimulator() {
         Simulate {n} fights
       </button>
       {job.progress && <Progress {...job.progress} onCancel={job.cancel} />}
+      {job.note && <p className={styles.note}>{job.note}</p>}
       {job.error && <p className={styles.error}>{job.error}</p>}
       {summary && (
         <dl className={styles.facts}>
@@ -439,6 +441,7 @@ function PacingSimulator() {
         </button>
       </div>
       {job.progress && <Progress {...job.progress} onCancel={job.cancel} />}
+      {job.note && <p className={styles.note}>{job.note}</p>}
       {job.error && <p className={styles.error}>{job.error}</p>}
       {summary && samples && (
         <>
