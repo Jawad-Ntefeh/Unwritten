@@ -21,6 +21,15 @@
   background: rgba(8, 16, 24, 0.82);
 }
 
+.topPortrait {
+  display: none;
+}
+
+.portraitRow {
+  display: flex;
+  justify-content: center;
+}
+
 .where {
   display: flex;
   flex-direction: column;
@@ -122,6 +131,17 @@
   }
   .bars {
     width: 100%;
+  }
+  .topPortrait {
+    display: block;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .top > .bars {
+    grid-column: 1 / -1;
   }
   .paneBar {
     display: flex;

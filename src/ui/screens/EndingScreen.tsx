@@ -6,6 +6,8 @@ import { useStory } from '../storyStore'
 import { SystemWindow } from '../system/SystemWindow'
 import c from '../system/controls.module.css'
 import { LifeFacts } from './BookScreen'
+import { Portrait } from '../art/Portrait'
+import { useLifeArt } from '../art/useLifeArt'
 import styles from './Screens.module.css'
 
 /**
@@ -23,6 +25,9 @@ export function EndingScreen({ state, onClosed }: { state: GameState; onClosed: 
   const busy = useGame((s) => s.busy)
   const error = useGame((s) => s.error)
   const [plain, setPlain] = useState(false)
+  const [skipArt, setSkipArt] = useState(false)
+  const art = useLifeArt(state.runId)
+  const waitingArt = art.status === 'painting' && !art.hasFinal && !skipArt
 
   const aiEnding = storyRun === state.runId ? forged : null
   const waiting = aiEnabled(settings) && !aiEnding && !plain
@@ -30,18 +35,24 @@ export function EndingScreen({ state, onClosed }: { state: GameState; onClosed: 
   const record = lifeRecord(state)
 
   const close = async () => {
-    const ok = await closeLife({
-      title: ending.title,
-      text: ending.ending,
-      epitaph: ending.epitaph,
-      source: aiEnding && !plain ? 'story-ai' : 'templated',
-    })
+    const ok = await closeLife(
+      {
+        title: ending.title,
+        text: ending.ending,
+        epitaph: ending.epitaph,
+        source: aiEnding && !plain ? 'story-ai' : 'templated',
+      },
+      art.portrait,
+    )
     if (ok) onClosed()
   }
 
   return (
     <main className={styles.page}>
       <SystemWindow title="LIFE'S END">
+        <div className={styles.endingHead}>
+          <Portrait url={art.portrait} painting={art.paintingFinal} size="large" />
+        </div>
         {waiting ? (
           <>
             <p className={c.lead}>
@@ -77,13 +88,20 @@ export function EndingScreen({ state, onClosed }: { state: GameState; onClosed: 
             carries over to the next life.
           </p>
           {error && <p className={c.error}>{error}</p>}
-          <button
-            className={`${c.button} ${c.primary}`}
-            disabled={busy || waiting}
-            onClick={() => void close()}
-          >
-            Close the book
-          </button>
+          <div className={c.buttons}>
+            <button
+              className={`${c.button} ${c.primary}`}
+              disabled={busy || waiting || waitingArt}
+              onClick={() => void close()}
+            >
+              {waitingArt ? 'Painting the last portrait…' : 'Close the book'}
+            </button>
+            {waitingArt && (
+              <button className={c.button} onClick={() => setSkipArt(true)}>
+                Close without it
+              </button>
+            )}
+          </div>
         </div>
       </SystemWindow>
     </main>

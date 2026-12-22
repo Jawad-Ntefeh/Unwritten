@@ -1,4 +1,6 @@
 import Dexie, { type Table } from 'dexie'
+import type { ArtRecord } from '../ai/art/director'
+import { ImageUrlSchema } from '../ai/art/types'
 import type { NarrativeRecord } from '../ai/narrator'
 import { z } from 'zod'
 import { LifeRecordSchema, type Action, type GameState } from '../engine'
@@ -31,8 +33,8 @@ export const BookEntrySchema = LifeRecordSchema.extend({
     /** Who wrote it: the Story AI, or the templated fallback. */
     source: z.enum(['story-ai', 'templated']),
   }),
-  /** Final portrait (Art AI, Phase 9); null until then. */
-  portrait: z.string().nullable(),
+  /** Final portrait from the Art AI, as a small data: URL; null without art. */
+  portrait: ImageUrlSchema.nullable(),
 })
 export type BookOfLivesEntry = z.infer<typeof BookEntrySchema>
 
@@ -41,6 +43,8 @@ export class UnwrittenDB extends Dexie {
   bookOfLives!: Table<BookOfLivesEntry, number>
   /** Story AI text, kept beside the save and never inside GameState. */
   narrative!: Table<NarrativeRecord, string>
+  /** Art AI pictures, kept beside the save and never inside GameState. */
+  art!: Table<ArtRecord, string>
 
   constructor(name: string = DB_NAME) {
     super(name)
@@ -52,6 +56,12 @@ export class UnwrittenDB extends Dexie {
       runs: 'id',
       bookOfLives: '++id, endedAt',
       narrative: 'id, runId',
+    })
+    this.version(3).stores({
+      runs: 'id',
+      bookOfLives: '++id, endedAt',
+      narrative: 'id, runId',
+      art: 'id, runId',
     })
   }
 }

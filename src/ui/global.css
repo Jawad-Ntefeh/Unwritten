@@ -12,8 +12,23 @@ body,
 }
 
 body {
-  background: #050608;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(0, 229, 255, 0.09), transparent 60%),
+    linear-gradient(rgba(0, 229, 255, 0.025) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, rgba(0, 229, 255, 0.025) 1px, transparent 1px) 0 0 / 32px 100%,
+    #050608;
+  background-attachment: fixed;
   color: #d8e2e8;
   font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(0, 229, 255, 0.35);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 1px solid #7ff6ff;
+  outline-offset: 2px;
 }

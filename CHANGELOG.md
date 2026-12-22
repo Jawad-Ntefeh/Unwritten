@@ -1,5 +1,31 @@
 # Changelog
 
+## Phase 9: Art AI and System UI
+
+- Art AI slot (src/ai/art): one adapter interface, `generateImage(request)`, with two
+  providers called straight from the browser with the player's own key: OpenAI GPT Image
+  (default gpt-image-1) and Google Gemini (default gemini-2.5-flash-image). The model can be
+  changed. "Check key" uses a free model lookup, so it costs no picture.
+- Pictures only at key moments, at most 7 per life: a wide view of the birthplace when a
+  life begins, a portrait in each life chapter you are alive in, and a last portrait when
+  the life ends. Art style setting: Manhwa (default), Painterly or Ink.
+- Prompts use only what the player can see (world, place, origin, age, talent, titles,
+  awakening, being Unwritten), never hidden fate, and never give the person a sex or race.
+- Every reply is JSON checked with Zod, and every picture is checked to be a real png, jpeg or
+  webp. It is shrunk to a small JPEG in the browser and cached in IndexedDB (table `art`,
+  database version 3), never in GameState. A rejected key or a refused picture pauses
+  painting until the settings change. Without a key the UI shows empty portrait frames.
+- The final portrait goes into the Book of Lives. Closing the book clears the run's pictures.
+- System UI:
+  - Pop-up System notices for what an action brought: talent, titles, new skills,
+    level-ups, evolutions, awakening, fate, discoveries, rare finds, new chapters and death.
+    Legendary, Mythic and Unwritten finds glow in their colour.
+  - System windows unfold like a line of light and have corner brackets.
+  - Grid backdrop, flickering title, and an UNWRITTEN badge once fate lets go.
+  - Animations respect reduced motion and load in their own chunk.
+- Settings screen holds both [STORY AI] and [ART AI]. The debug panel adds an [ART] window
+  with every picture and its prompt.
+
 ## Phase 8: full run loop
 
 - Title screen: continue the life in progress, begin a new one, read the Book of Lives, or set

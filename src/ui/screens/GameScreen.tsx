@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ageInYears, derivedStats, formatDate, type GameState } from '../../engine'
 import { useGame } from '../gameStore'
+import { RarityText } from '../system/RarityText'
 import { StatusWindow } from '../system/StatusWindow'
 import { SystemWindow } from '../system/SystemWindow'
 import c from '../system/controls.module.css'
@@ -13,6 +14,8 @@ import { pendingChoices } from '../game/words'
 import { PlaceActions } from '../game/PlaceActions'
 import { StoryFeed } from '../game/StoryFeed'
 import { TimeActions } from '../game/TimeActions'
+import { Portrait, WorldBanner } from '../art/Portrait'
+import { useLifeArt } from '../art/useLifeArt'
 import styles from './GameScreen.module.css'
 
 const TABS = ['Time', 'Place', 'Grow', 'Craft', 'Items', 'Journal', 'People'] as const
@@ -44,13 +47,24 @@ function Bar({
   )
 }
 
-function TopBar({ state }: { state: GameState }) {
+function TopBar({ state, portrait }: { state: GameState; portrait: string | null }) {
   const max = derivedStats(state)
   const pools = state.character.pools
   return (
     <header className={styles.top}>
+      <div className={styles.topPortrait}>
+        <Portrait url={portrait} size="small" />
+      </div>
       <div className={styles.where}>
-        <strong>{state.world.name}</strong>
+        <strong>
+          {state.world.name}
+          {state.destiny.unwritten && (
+            <>
+              {' '}
+              <RarityText rarity="Unwritten">UNWRITTEN</RarityText>
+            </>
+          )}
+        </strong>
         <span className={c.note}>
           {formatDate(state.clock, state.world.calendar)} · age {Math.floor(ageInYears(state))} ·{' '}
           {state.life.chapter}
@@ -73,6 +87,7 @@ export function GameScreen({ state, onEnd }: { state: GameState; onEnd: () => vo
   const error = useGame((s) => s.error)
   const choices = pendingChoices(state)
   const dead = !state.life.alive
+  const art = useLifeArt(state.runId)
 
   const actions = state.combat ? (
     <CombatView state={state} />
@@ -102,9 +117,12 @@ export function GameScreen({ state, onEnd }: { state: GameState; onEnd: () => vo
 
   return (
     <div className={`${styles.screen} ${styles[`show${pane}`]}`}>
-      <TopBar state={state} />
+      <TopBar state={state} portrait={art.portrait} />
       <div className={styles.columns}>
         <aside className={`${styles.pane} ${styles.status}`}>
+          <div className={styles.portraitRow}>
+            <Portrait url={art.portrait} painting={art.paintingPortrait} size="large" />
+          </div>
           <StatusWindow state={state} />
         </aside>
         <main className={`${styles.pane} ${styles.story}`}>
@@ -128,6 +146,7 @@ export function GameScreen({ state, onEnd }: { state: GameState; onEnd: () => vo
             </div>
           )}
           {error && <p className={c.error}>{error}</p>}
+          <WorldBanner url={art.world} name={state.world.name} />
           <StoryFeed state={state} />
         </main>
         <section className={`${styles.pane} ${styles.act}`}>{!dead && actions}</section>
