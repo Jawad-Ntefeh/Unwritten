@@ -23,6 +23,8 @@ export const STREAM_NAMES = [
   'skip',
   'combat',
   'loot',
+  'gather',
+  'craft',
   'destiny',
   'npc',
   'debug',

@@ -46,6 +46,8 @@ describe.each(WORLDS.map((w) => [w.id, w] as const))('content: %s', (_id, world)
       world.worldStats,
       world.items,
       world.enemies,
+      world.knowledge,
+      world.recipes,
     ]) {
       const ids = list.map((x) => x.id)
       expect(new Set(ids).size).toBe(ids.length)
@@ -161,6 +163,45 @@ describe.each(WORLDS.map((w) => [w.id, w] as const))('content: %s', (_id, world)
         (id) => world.enemies.find((e) => e.id === id)!.tier <= loc.danger + 1,
       )
       expect(pool.length, `${loc.id} (danger ${loc.danger})`).toBeGreaterThan(0)
+    }
+  })
+
+  it('every resource can be gathered as a material of the same rarity', () => {
+    for (const r of world.resources) {
+      const item = world.items.find((i) => i.id === r.id)
+      expect(item, r.id).toBeDefined()
+      expect(item!.kind).toBe('material')
+      expect(item!.materialKind).toBe(r.kind)
+      expect(item!.rarity).toBe(r.rarity)
+      expect(
+        world.knowledge.some((k) => k.kinds.includes(r.kind)),
+        r.kind,
+      ).toBe(true)
+    }
+  })
+
+  it('items are well formed', () => {
+    for (const i of world.items) {
+      if (i.kind === 'gear') expect(i.gear, i.id).toBeDefined()
+      else expect(i.gear, i.id).toBeUndefined()
+      if (i.kind === 'consumable') expect(i.effect, i.id).toBeDefined()
+    }
+  })
+
+  it('knowledge and recipes refer to things that exist', () => {
+    const skills = new Set(world.skills.map((s) => s.id))
+    for (const k of world.knowledge) for (const id of k.skills) expect(skills).toContain(id)
+    const kinds = new Set(world.items.map((i) => i.materialKind).filter(Boolean))
+    for (const r of world.recipes) {
+      expect(world.knowledge.some((k) => k.id === r.discipline)).toBe(true)
+      for (const slot of r.slots) for (const k of slot.kinds) expect(kinds).toContain(k)
+      const outputs = r.outputs.map((id) => world.items.find((i) => i.id === id))
+      for (const o of outputs) expect(o, r.id).toBeDefined()
+      // A Common result always exists, so a low roll never turns into a rare item.
+      expect(
+        outputs.some((o) => o!.rarity === 'Common'),
+        r.id,
+      ).toBe(true)
     }
   })
 })

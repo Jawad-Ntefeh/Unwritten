@@ -1,5 +1,26 @@
 # Changelog
 
+## Phase 5: gathering, study, crafting
+
+- Knowledge: six fields (Herb Lore, Mining Lore, Wild Lore, Arcana, Alchemy, Smithing), levels
+  0-10. Knowledge raises rarity ceilings (Rare at 0, Epic at 2, Legendary at 5, Mythic at 8)
+  and floors (Uncommon at 4, Rare at 7), but never above what is actually there.
+- Study action at settlements: 4 + Mind/2 XP an hour, scaled by age, doubled in towns, cities
+  and libraries. Gathering and crafting also teach a little.
+- Gather action: pick a material kind found here; one rarity roll per 2 hours on the material
+  table with soft pity. Better gathering skills bring back more. Dangerous places can ambush
+  you. Materials beyond your knowledge cannot be found at all.
+- Crafting: 6 recipes (healing brews, provisions, mind tea, Elixir of Renewal, blades, armour).
+  You choose the materials; the commonest one caps the result. Craft rolls use the craft table
+  with soft pity. Novices fail 35% of the time and lose the materials; skill and knowledge
+  bring that to 0. Advanced recipes stay hidden until your knowledge allows them.
+- Gear: weapons add attack, armour soaks damage, both used in combat. Each piece is kept
+  separately and can be refined +1 to +10 with ore at a forge. Odds fall with each level;
+  from +3 a failure can weaken the piece or shatter it.
+- New skills: Mining and Alchemy. 27 new items (gathered materials, brews, 10 gear pieces).
+- Debug panel: [KNOWLEDGE] (study, gather, +1 level), [CRAFTING] and [GEAR] windows.
+- Save format 5. Phase 4 saves are reported as outdated.
+
 ## Phase 4: combat
 
 - Turn-based combat. Each round everyone acts once in Agility order; enemies faster than you

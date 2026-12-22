@@ -1,4 +1,10 @@
 import type { WorldRules } from '../../engine'
+import {
+  FANTASY_CRAFT_ITEMS,
+  FANTASY_KNOWLEDGE,
+  FANTASY_RECIPES,
+  FANTASY_STUDY_BONUS_KINDS,
+} from '../genres/lowFantasy/crafting'
 import { FANTASY_COMBOS, FANTASY_ENEMIES, FANTASY_ITEMS } from '../genres/lowFantasy/combat'
 import { FANTASY_SKILLS } from '../genres/lowFantasy/skills'
 import {
@@ -43,7 +49,10 @@ export const TEST_WORLD: WorldRules = {
   resources: FANTASY_RESOURCES,
   npcNames: FANTASY_NPC_NAMES,
   allowCompanions: true,
-  items: FANTASY_ITEMS,
+  items: [...FANTASY_ITEMS, ...FANTASY_CRAFT_ITEMS],
+  knowledge: FANTASY_KNOWLEDGE,
+  recipes: FANTASY_RECIPES,
+  studyBonusKinds: FANTASY_STUDY_BONUS_KINDS,
   enemies: FANTASY_ENEMIES,
   combos: FANTASY_COMBOS,
   startingItems: [{ itemId: 'minor-draught', qty: 2 }],

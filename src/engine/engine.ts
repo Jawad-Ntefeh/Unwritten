@@ -12,7 +12,7 @@ import {
   trainStat,
   type StepContext,
 } from './character'
-import { addItem, clampPools, fillPools, hourlyRecovery, requireUsable, consumeItem } from './body'
+import { addItem, clampPools, consumeItem, fillPools, hourlyRecovery, requireUsable } from './body'
 import {
   AMBUSH_PERCENT_PER_DANGER,
   COMBAT_ACTION_MINUTES,
@@ -31,6 +31,23 @@ import {
   rollEncounter,
   startCombat,
 } from './combat'
+import {
+  craft,
+  equip,
+  gatherBlock,
+  GATHER_AMBUSH_PERCENT_PER_DANGER,
+  GATHER_BLOCK_HOURS,
+  gearPiece,
+  knowledgeDef,
+  REFINE_HOURS,
+  refine,
+  requireCraft,
+  requireGather,
+  requireRefine,
+  requireStudy,
+  study,
+  unequip,
+} from './crafting'
 import { arrive, locationById, requireTravel, revealRoutes, visit } from './navigation'
 import {
   dismiss,
@@ -122,6 +139,10 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
     reputation: Object.fromEntries(world.factions.map((f) => [f.id, f.startingReputation])),
     companions: [],
     inventory: [],
+    gear: [],
+    equipped: { weapon: null, armor: null },
+    nextGearId: 0,
+    knowledge: Object.fromEntries(world.knowledge.map((k) => [k.id, { level: 0, xp: 0 }])),
     combat: null,
     scheduled: [],
     nextEventId: 0,
@@ -234,6 +255,66 @@ function applyActionUnchecked(state: GameState, action: Action): StepResult {
           `You explore ${here.name} for ${action.hours} hours but find nothing of note.`,
         )
       }
+      break
+    }
+    case 'gather': {
+      requireRange('Gathering hours', action.hours, GATHER_BLOCK_HOURS, 24)
+      const here = locationById(state.world, state.location.current)
+      requireGather(state, here, action.kind)
+      let left = action.hours
+      while (left >= GATHER_BLOCK_HOURS) {
+        left -= GATHER_BLOCK_HOURS
+        if (step.advanceTo(step.state.clock + GATHER_BLOCK_HOURS * MINUTES_PER_HOUR, true)) break
+        gatherBlock(step, here, action.kind)
+        const percent = here.danger * GATHER_AMBUSH_PERCENT_PER_DANGER
+        if (rollEncounter(step, here, here.danger, percent, 'gather')) break
+      }
+      break
+    }
+    case 'study': {
+      requireRange('Study hours', action.hours, TIME_LIMITS.daily.min, TIME_LIMITS.daily.max)
+      const here = locationById(state.world, state.location.current)
+      requireStudy(state, here, action.fieldId)
+      const start = step.state.clock
+      step.advanceTo(start + action.hours * MINUTES_PER_HOUR, true)
+      if (step.state.clock - start >= MINUTES_PER_HOUR) {
+        study(step, here, action.fieldId, step.state.clock - start)
+      }
+      break
+    }
+    case 'craft': {
+      const here = locationById(state.world, state.location.current)
+      requireCraft(state, here, action.recipeId, action.inputs)
+      const hours = state.world.recipes.find((r) => r.id === action.recipeId)!.hours
+      if (step.advanceTo(step.state.clock + hours * MINUTES_PER_HOUR, true)) break
+      craft(step, here, action.recipeId, action.inputs)
+      break
+    }
+    case 'refine': {
+      const here = locationById(state.world, state.location.current)
+      requireRefine(state, here, action.gearUid, action.oreId)
+      if (step.advanceTo(step.state.clock + REFINE_HOURS * MINUTES_PER_HOUR, true)) break
+      refine(step, here, action.gearUid, action.oreId)
+      break
+    }
+    case 'equip': {
+      gearPiece(state, action.gearUid)
+      step.advanceTo(step.state.clock + 1, false)
+      equip(step, action.gearUid)
+      break
+    }
+    case 'unequip': {
+      if (!state.equipped[action.slot]) throw new InvalidActionError('Nothing is equipped there.')
+      step.advanceTo(step.state.clock + 1, false)
+      unequip(step, action.slot)
+      break
+    }
+    case 'debug/knowledge': {
+      const def = knowledgeDef(state, action.fieldId)
+      const k = (step.state.knowledge[def.id] ??= { level: 0, xp: 0 })
+      k.level = Math.min(10, Math.max(0, k.level + action.levels))
+      k.xp = 0
+      step.log('system', `[debug] ${def.name} set to ${k.level}.`)
       break
     }
     case 'useItem': {

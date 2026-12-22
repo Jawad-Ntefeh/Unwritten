@@ -62,6 +62,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Wolf Pelt',
     rarity: 'Common',
     kind: 'material',
+    materialKind: 'hide',
     description: 'Thick grey fur.',
   },
   {
@@ -69,6 +70,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Wolf Fang',
     rarity: 'Uncommon',
     kind: 'material',
+    materialKind: 'bone',
     description: 'Sharp and curved.',
   },
   {
@@ -76,6 +78,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Alpha Fang',
     rarity: 'Rare',
     kind: 'material',
+    materialKind: 'bone',
     description: 'From the leader of the pack.',
   },
   {
@@ -83,6 +86,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Boar Hide',
     rarity: 'Common',
     kind: 'material',
+    materialKind: 'hide',
     description: 'Tough as boot leather.',
   },
   {
@@ -90,6 +94,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Boar Tusk',
     rarity: 'Uncommon',
     kind: 'material',
+    materialKind: 'bone',
     description: 'Yellowed ivory.',
   },
   {
@@ -104,6 +109,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Grave Dust',
     rarity: 'Uncommon',
     kind: 'material',
+    materialKind: 'essence',
     description: 'Cold to the touch.',
   },
   {
@@ -111,6 +117,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Wight Lantern',
     rarity: 'Epic',
     kind: 'material',
+    materialKind: 'essence',
     description: 'Its flame is pale green.',
   },
   {
@@ -118,6 +125,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Troll Hide',
     rarity: 'Rare',
     kind: 'material',
+    materialKind: 'hide',
     description: 'Still trying to heal itself.',
   },
   {
@@ -125,6 +133,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Golem Core',
     rarity: 'Epic',
     kind: 'material',
+    materialKind: 'crystal',
     description: 'A stone heart, faintly warm.',
   },
   {
@@ -132,6 +141,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Shade Essence',
     rarity: 'Epic',
     kind: 'material',
+    materialKind: 'essence',
     description: 'Darkness in a bottle.',
   },
   {
@@ -139,6 +149,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Wyvern Scale',
     rarity: 'Legendary',
     kind: 'material',
+    materialKind: 'hide',
     description: 'Harder than steel.',
   },
   {
@@ -146,6 +157,7 @@ export const FANTASY_ITEMS: ItemDef[] = [
     name: 'Wyrm Heart',
     rarity: 'Mythic',
     kind: 'material',
+    materialKind: 'essence',
     description: 'It still beats.',
   },
 ]

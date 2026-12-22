@@ -198,7 +198,7 @@ export function skillGrowthMultiplier(state: GameState, category: SkillCategory)
   return activeModifiers(state).reduce((m, mod) => m * (mod.skillGrowth?.[category] ?? 1), 1)
 }
 
-function noteFind(ctx: StepContext, rarity: Rarity, label: string): void {
+export function noteFind(ctx: StepContext, rarity: Rarity, label: string): void {
   const current = ctx.state.rarestFind
   if (!current || rarityIndex(rarity) > rarityIndex(current.rarity)) {
     ctx.state.rarestFind = { rarity, label, at: ctx.state.clock }

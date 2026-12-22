@@ -18,7 +18,7 @@ import {
  */
 
 /** Bump whenever GameState changes shape. Older saves cannot be continued. */
-export const SAVE_SCHEMA_VERSION = 4
+export const SAVE_SCHEMA_VERSION = 5
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 export const RngStateSchema = z.tuple([uint32, uint32, uint32, uint32])
@@ -118,8 +118,18 @@ export const ItemDefSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   rarity: RaritySchema,
-  kind: z.enum(['consumable', 'material']),
+  kind: z.enum(['consumable', 'material', 'gear']),
   description: z.string(),
+  /** For materials: what kind of material it is (herb, ore, wood, hide...). Recipes ask for kinds. */
+  materialKind: z.string().min(1).optional(),
+  /** For gear: the slot it goes in and what it adds. Each piece can be refined +1 to +10. */
+  gear: z
+    .object({
+      slot: z.enum(['weapon', 'armor']),
+      attack: z.number().int().min(0),
+      defense: z.number().int().min(0),
+    })
+    .optional(),
   /** Consumable effects. */
   effect: z
     .object({
@@ -163,6 +173,38 @@ export const EnemyDefSchema = z.object({
   drops: z.array(z.string()),
 })
 export type EnemyDef = z.infer<typeof EnemyDefSchema>
+
+/** A field of knowledge, raised by study and by doing. */
+export const KnowledgeDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string(),
+  /** Material kinds this knowledge helps you gather. */
+  kinds: z.array(z.string().min(1)),
+  /** Skills that help with this field (the best one you have counts). */
+  skills: z.array(z.string().min(1)),
+})
+export type KnowledgeDef = z.infer<typeof KnowledgeDefSchema>
+
+export const RecipeDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string(),
+  /** Knowledge field used for this recipe. */
+  discipline: z.string().min(1),
+  /** Knowledge level needed before the recipe appears. */
+  minKnowledge: z.number().int().min(0).max(10),
+  hours: z.number().int().min(1).max(24),
+  /** Only at a settlement (a forge, a still, a workshop). */
+  needsSettlement: z.boolean(),
+  /** Material slots: each takes `qty` of one item whose material kind is in `kinds`. */
+  slots: z
+    .array(z.object({ kinds: z.array(z.string().min(1)).min(1), qty: z.number().int().min(1) }))
+    .min(1),
+  /** Possible results; the rarity roll picks among them. */
+  outputs: z.array(z.string().min(1)).min(1),
+})
+export type RecipeDef = z.infer<typeof RecipeDefSchema>
 
 /** Two tags used on consecutive turns form a combo. Order does not matter. */
 export const TagComboSchema = z.object({
@@ -236,6 +278,10 @@ export const WorldRulesSchema = z.object({
   items: z.array(ItemDefSchema),
   enemies: z.array(EnemyDefSchema),
   combos: z.array(TagComboSchema),
+  knowledge: z.array(KnowledgeDefSchema),
+  recipes: z.array(RecipeDefSchema),
+  /** Location kinds where study goes twice as fast (libraries, cities). */
+  studyBonusKinds: z.array(z.string().min(1)),
   /** Items the player starts with. */
   startingItems: z.array(z.object({ itemId: z.string().min(1), qty: z.number().int().min(1) })),
   /** Where the player is born. */
@@ -321,6 +367,9 @@ export const LOG_KINDS = [
   'loot',
   'injury',
   'death',
+  'gather',
+  'study',
+  'craft',
   'system',
 ] as const
 export const LogEntrySchema = z.object({
@@ -349,7 +398,7 @@ export const CombatStateSchema = z.object({
   observed: z.boolean(),
   /** A last-stand skill can save you once per fight. */
   lastStandUsed: z.boolean(),
-  origin: z.enum(['travel', 'explore', 'debug']),
+  origin: z.enum(['travel', 'explore', 'gather', 'debug']),
   locationId: z.string().min(1),
 })
 export type CombatState = z.infer<typeof CombatStateSchema>
@@ -392,6 +441,21 @@ export const GameStateSchema = z.object({
   /** NPC ids travelling with the player. */
   companions: z.array(z.string()),
   inventory: z.array(z.object({ itemId: z.string().min(1), qty: z.number().int().min(1) })),
+  /** Gear pieces carried, each with its own refine level. */
+  gear: z.array(
+    z.object({
+      uid: z.string().min(1),
+      itemId: z.string().min(1),
+      refine: z.number().int().min(0).max(10),
+    }),
+  ),
+  equipped: z.object({ weapon: z.string().nullable(), armor: z.string().nullable() }),
+  nextGearId: z.number().int().min(0),
+  /** Knowledge level and progress per field id. */
+  knowledge: z.record(
+    z.string(),
+    z.object({ level: z.number().int().min(0).max(10), xp: z.number().int().min(0) }),
+  ),
   /** The fight in progress, if any. While set, only combat actions are allowed. */
   combat: CombatStateSchema.nullable(),
   /** Pending events, kept sorted by (at, id). */
