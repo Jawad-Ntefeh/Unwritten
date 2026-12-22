@@ -16,6 +16,7 @@ const STATE_LABEL = {
   Fulfilled: 'fulfilled',
   Bent: 'bent',
   Severed: 'severed',
+  Faded: 'faded',
 } as const
 
 /**

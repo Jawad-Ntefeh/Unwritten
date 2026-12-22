@@ -32,6 +32,7 @@ import { WorldPanel } from './WorldPanel'
 import { GENRES } from '../content/genres'
 import { TEST_WORLD } from '../content/testWorld'
 import { RarityLab } from './RarityLab'
+import { BalanceWindow } from './BalancePanel'
 import { clearHash } from './useHashFlag'
 
 function timeButtons(seasonsInYear: number): { label: string; action: Action }[] {
@@ -72,6 +73,7 @@ export function DebugPanel() {
         {status === 'none' && <NewRun />}
         {status === 'active' && state && <ActiveRun state={state} />}
       </SystemWindow>
+      <BalanceWindow />
       {status === 'active' && state && <ChronicleWindow state={state} />}
       {status === 'active' && state && <JournalWindow state={state} />}
       {status === 'active' && state && <InventoryWindow state={state} />}

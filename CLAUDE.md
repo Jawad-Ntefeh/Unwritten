@@ -68,7 +68,7 @@ and storage names are prefixed with 'unwritten'.
 1 Engine core | 2 Character and rarity | 3 World and navigation | 4 Combat |
 5 Gathering, study, crafting | 6 Destiny | 7 Story AI | 8 Full run loop |
 9 Art AI and System UI | 10 Balance tools
-Current phase: 9 (Art AI and System UI done). Update this line at the end of every phase.
+Current phase: 10 (balance tools done; all phases built). Update this line at the end of every phase.
 
 ## Conventions
 - Content is data-driven: typed objects in src/content. Genre templates live in
@@ -88,6 +88,9 @@ Current phase: 9 (Art AI and System UI done). Update this line at the end of eve
   empty frames when there is no art key.
 - Player screens live in src/ui (screens/ and game/) and show only what the player may know;
   debug-only tools and the hidden-fate inspector stay in src/debug.
+- Balance tools live in src/balance (pure, deterministic; bots play through applyAction only).
+  Design targets are in src/balance/targets.ts. After changing a rule or number, run the
+  [BALANCE] window (#debug) and note what moved in docs/BALANCE.md.
 - Tests of systems other than destiny use TEST_WORLD_UNFATED (no Fate Threads), because
   thread windows interrupt time skips.
 - Every phase adds unit tests for its engine code.

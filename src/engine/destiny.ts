@@ -7,13 +7,15 @@ import {
   type FateStage,
   type GameState,
   type ThreadDef,
+  type ThreadState,
 } from './state'
 import { minutesPerYear } from './time'
 
 /**
  * Destiny. Each life gets 4 to 7 Fate Threads with age windows. A thread is
  * Fulfilled when its condition is met inside its window, Bent when met
- * early, and Severed when its window closes unmet or the player refuses it.
+ * early, Severed when the player refuses it, and Faded when its window closes
+ * unmet (time ran out; it does not count as turning away).
  *
  * Everything here is hidden from the player except discovered threads:
  * defiance, the defiance pattern and fate pressure are never shown.
@@ -23,14 +25,14 @@ export const THREADS_PER_LIFE: [number, number] = [4, 7]
 /** Defiance at which each pressure stage begins. */
 export const STAGE_THRESHOLDS: Readonly<Record<FateStage, number>> = {
   None: 0,
-  Omens: 15,
-  Correction: 35,
-  Fracture: 60,
-  Severance: 90,
+  Omens: 12,
+  Correction: 28,
+  Fracture: 45,
+  Severance: 65,
 }
 export const DEFIANCE_FULFILLED = -10
 export const DEFIANCE_BENT = 4
-export const DEFIANCE_LAPSED = 8
+export const DEFIANCE_LAPSED = 3
 /** Luck lost to fate's correction. Gone once the player is Unwritten. */
 export const STAGE_LUCK_PENALTY: Readonly<Record<FateStage, number>> = {
   None: 0,
@@ -247,7 +249,7 @@ export function evaluateDestiny(ctx: StepContext): void {
       }
       if (t.choice === 'pending') t.choice = null
     } else if (state.clock > t.closesAt) {
-      t.state = 'Severed'
+      t.state = 'Faded'
       t.discovered = true
       t.resolvedAt = state.clock
       if (t.choice === 'pending') t.choice = null
@@ -319,7 +321,10 @@ export interface DestinyOutcome {
   type: EndingType
   fulfilled: number
   bent: number
+  /** Refused, or cut by becoming Unwritten. */
   severed: number
+  /** Windows that closed unmet. */
+  faded: number
   pending: number
   /** Most common defiance tags, most frequent first. */
   pattern: string[]
@@ -331,6 +336,7 @@ export function destinyOutcome(state: GameState): DestinyOutcome {
   const fulfilled = count('Fulfilled')
   const bent = count('Bent')
   const severed = count('Severed')
+  const faded = count('Faded')
   const pending = count('Pending')
   const half = Math.ceil(threads.length / 2)
   const pattern = Object.entries(state.destiny.pattern)
@@ -338,11 +344,12 @@ export function destinyOutcome(state: GameState): DestinyOutcome {
     .map(([tag]) => tag)
   let type: EndingType
   if (state.destiny.unwritten) type = 'Unwritten'
-  else if (pending >= half && fulfilled < half) type = 'Unfinished'
   else if (fulfilled >= half && severed === 0) type = 'Fulfilled'
+  // Broken is for a life that turned fate away, not one that ran out of time.
   else if (severed >= half) type = 'Broken'
+  else if (pending + faded >= half && fulfilled + bent < half) type = 'Unfinished'
   else type = 'Bent'
-  return { type, fulfilled, bent, severed, pending, pattern }
+  return { type, fulfilled, bent, severed, faded, pending, pattern }
 }
 
 const ENDING_TEXT: Readonly<Record<EndingType, string>> = {
@@ -350,7 +357,7 @@ const ENDING_TEXT: Readonly<Record<EndingType, string>> = {
   Bent: 'followed fate only part of the way, bending what could not be broken',
   Broken: 'turned from fate again and again, and fate let them go',
   Unwritten: 'broke every thread that held them, and wrote the rest alone',
-  Unfinished: 'died with most of their fate still waiting',
+  Unfinished: 'left most of their fate untaken, still waiting or slipped away',
 }
 
 /** Templated ending, used when no Story AI is available. */
@@ -367,7 +374,7 @@ export interface JournalThread {
   id: string
   title: string
   text: string
-  state: 'Pending' | 'Fulfilled' | 'Bent' | 'Severed'
+  state: ThreadState
   /** The waiting choice, without its hidden defiance values. */
   choice: { prompt: string; options: { id: string; text: string }[] } | null
   /** The answer given, if any. */
