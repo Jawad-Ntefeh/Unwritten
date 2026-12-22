@@ -49,6 +49,12 @@ export const ActionSchema = z.discriminatedUnion('type', [
   /** Scene speed: put on or take off gear. */
   z.object({ type: z.literal('equip'), gearUid: z.string().min(1) }),
   z.object({ type: z.literal('unequip'), slot: z.enum(['weapon', 'armor']) }),
+  /** Scene speed: answer a choice a Fate Thread put before you. */
+  z.object({
+    type: z.literal('fate/choose'),
+    threadId: z.string().min(1),
+    optionId: z.string().min(1),
+  }),
   /** Combat: attack with a skill (null = basic Strike). */
   z.object({
     type: z.literal('combat/attack'),
@@ -74,6 +80,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
     fieldId: z.string().min(1),
     levels: z.number().int().min(-10).max(10),
   }),
+  /** Developer tool: add hidden defiance (negative to remove). */
+  z.object({ type: z.literal('debug/defiance'), amount: z.number().int().min(-200).max(200) }),
   /** Developer tool: set current HP. */
   z.object({ type: z.literal('debug/setHp'), hp: z.number().int().min(1) }),
   /** Developer tool: change reputation with a faction. */

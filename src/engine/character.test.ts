@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEST_WORLD } from '../content/testWorld'
+import { TEST_WORLD, TEST_WORLD_UNFATED } from '../content/testWorld'
 import type { Action } from './actions'
 import {
   derivedStats,
@@ -14,7 +14,7 @@ import { applyAction, createRun, InvalidActionError } from './engine'
 import { BASE_ODDS, ODDS_SCALE, RARITIES, rarityAtLeast } from './rarity'
 import { CORE_STATS, type GameState } from './state'
 
-const newRun = (seed = 'char') => createRun({ runId: 'r', seed, world: TEST_WORLD })
+const newRun = (seed = 'char') => createRun({ runId: 'r', seed, world: TEST_WORLD_UNFATED })
 function act(state: GameState, ...actions: Action[]): GameState {
   for (const a of actions) state = applyAction(state, a).state
   return state

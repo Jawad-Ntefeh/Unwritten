@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEST_WORLD } from '../content/testWorld'
+import { TEST_WORLD, TEST_WORLD_UNFATED } from '../content/testWorld'
 import type { Action } from './actions'
 import { itemCount } from './body'
 import { derivedStats, effectiveStat } from './character'
@@ -18,7 +18,7 @@ function adult(seed = 'combat'): GameState {
   let base = primeCache.get(seed)
   if (!base) {
     base = act(
-      createRun({ runId: 'r', seed, world: TEST_WORLD }),
+      createRun({ runId: 'r', seed, world: TEST_WORLD_UNFATED }),
       { type: 'skip', seasons: 40 },
       { type: 'skip', seasons: 40 },
       { type: 'skip', seasons: 20 },
@@ -283,7 +283,7 @@ describe('items', () => {
   })
 
   it('starts each life with the starting items', () => {
-    const s = createRun({ runId: 'r', seed: 'items', world: TEST_WORLD })
+    const s = createRun({ runId: 'r', seed: 'items', world: TEST_WORLD_UNFATED })
     expect(itemCount(s, 'minor-draught')).toBe(2)
   })
 })
@@ -381,7 +381,7 @@ describe('injuries and recovery', () => {
 
 describe('encounters', () => {
   it('children are never ambushed', () => {
-    let s = createRun({ runId: 'r', seed: 'child', world: TEST_WORLD })
+    let s = createRun({ runId: 'r', seed: 'child', world: TEST_WORLD_UNFATED })
     s = act(s, { type: 'skip', seasons: 20 }, { type: 'travel', to: 'whisperwood' })
     for (let i = 0; i < 5; i++) s = act(s, { type: 'explore', hours: 24 })
     expect(s.life.chapter).toBe('Childhood')
@@ -408,7 +408,7 @@ describe('encounters', () => {
   })
 
   it('a whole fight replays to the same state', () => {
-    const start = createRun({ runId: 'r', seed: 'replay-fight', world: TEST_WORLD })
+    const start = createRun({ runId: 'r', seed: 'replay-fight', world: TEST_WORLD_UNFATED })
     const actions: Action[] = [
       { type: 'skip', seasons: 40 },
       { type: 'skip', seasons: 30 },

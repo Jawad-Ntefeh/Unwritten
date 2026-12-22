@@ -300,6 +300,8 @@ export function craft(
   const item = pickByRarity(outputs, roll.rarity, rng) ?? outputs[0]!
   addItem(state, item.id)
   ctx.log('craft', `[CRAFTED] ${item.name} [${item.rarity}].`)
+  const best = state.deeds.bestCraft
+  if (!best || rarityIndex(item.rarity) > rarityIndex(best)) state.deeds.bestCraft = item.rarity
   noteFind(ctx, item.rarity, `Crafted: ${item.name}`)
   addKnowledgeXp(ctx, field.id, CRAFT_KNOWLEDGE_XP)
   trainFieldSkill(ctx, field, CRAFT_SKILL_XP)

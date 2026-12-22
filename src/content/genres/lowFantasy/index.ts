@@ -1,6 +1,7 @@
 import type { GenreTemplate } from '../../../engine'
 import { TALENTS } from '../../talents'
 import { TITLES } from '../../titles'
+import { FANTASY_OMENS, FANTASY_THREADS, FANTASY_UNWRITTEN_ITEMS } from './destiny'
 import {
   FANTASY_CRAFT_ITEMS,
   FANTASY_KNOWLEDGE,
@@ -304,7 +305,9 @@ export const LOW_FANTASY: GenreTemplate = {
   hiddenRouteCount: [1, 3],
   npcNames: FANTASY_NPC_NAMES,
   allowCompanions: true,
-  items: [...FANTASY_ITEMS, ...FANTASY_CRAFT_ITEMS],
+  items: [...FANTASY_ITEMS, ...FANTASY_CRAFT_ITEMS, ...FANTASY_UNWRITTEN_ITEMS],
+  threads: FANTASY_THREADS,
+  omens: FANTASY_OMENS,
   knowledge: FANTASY_KNOWLEDGE,
   recipes: FANTASY_RECIPES,
   studyBonusKinds: FANTASY_STUDY_BONUS_KINDS,

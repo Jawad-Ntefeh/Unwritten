@@ -1,5 +1,26 @@
 # Changelog
 
+## Phase 6: destiny
+
+- Each life is woven 4 to 7 Fate Threads at birth from the world's pool (10 low-fantasy
+  threads), each with an age window. Only threads the world can fulfil are picked.
+- A thread's window opening is a fated event: it interrupts skips and reveals the thread in the
+  journal. Some threads bring a choice (take it, bargain, refuse); choices carry hidden
+  defiance values and tags.
+- Threads resolve as Fulfilled (met inside the window), Bent (met early) or Severed (refused,
+  or the window closes unmet). Fulfilling eases defiance; bending and lapsing add to it.
+  Fleeing a fight and talking foes down leave marks in the hidden defiance pattern.
+- Hidden fate pressure: Omens (watchful omens each season), Correction (-2 Luck and sudden
+  misfortunes), Fracture (-4 Luck, the Unwritten rarity starts to appear at 0.03%) and
+  Severance: every open thread snaps and the player becomes Unwritten for good (no Luck
+  penalty, Unwritten rarity at 0.2% on loot and awakening).
+- Unwritten-tier content: The Blank Page (skill) and Unwritten Ink (material).
+- Endings: Fulfilled, Bent, Broken, Unwritten or Unfinished, plus a templated ending text for
+  play without the Story AI (Phase 7 will write the forged ending).
+- Debug panel: [JOURNAL · DESTINY] window (discovered threads and choices only), a debug-only
+  hidden-fate inspector with defiance buttons, and the ending in the death notice.
+- Save format 6. Phase 5 saves are reported as outdated.
+
 ## Phase 5: gathering, study, crafting
 
 - Knowledge: six fields (Herb Lore, Mining Lore, Wild Lore, Arcana, Alchemy, Smithing), levels

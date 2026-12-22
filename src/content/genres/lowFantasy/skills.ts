@@ -361,4 +361,15 @@ export const FANTASY_SKILLS: SkillDef[] = [
       focus: 0,
     },
   },
+  {
+    ...base,
+    id: 'blank-page',
+    name: 'The Blank Page',
+    category: 'arcane',
+    rarity: 'Unwritten',
+    learnable: false,
+    awakenable: true,
+    description: 'Where your story should be, there is nothing. You write it as you go.',
+    combat: { kind: 'attack', tags: ['void'], power: 30, scaling: 'Luck', stamina: 0, focus: 6 },
+  },
 ]
