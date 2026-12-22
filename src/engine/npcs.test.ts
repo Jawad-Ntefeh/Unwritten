@@ -5,7 +5,12 @@ import { applyAction, createRun, InvalidActionError } from './engine'
 import { MEMORY_LIMIT, npcAgeYears, npcsHere, RECRUIT_MIN_DISPOSITION, talkChance } from './npcs'
 import type { GameState } from './state'
 
-const newRun = (seed = 'npc') => createRun({ runId: 'r', seed, world: TEST_WORLD })
+/** A new life with an ordinary adult's Presence (a newborn's own is tiny). */
+const newRun = (seed = 'npc') => {
+  const s = createRun({ runId: 'r', seed, world: TEST_WORLD })
+  s.character.stats.Presence.base = 10
+  return s
+}
 function act(state: GameState, ...actions: Action[]): GameState {
   for (const a of actions) state = applyAction(state, a).state
   return state

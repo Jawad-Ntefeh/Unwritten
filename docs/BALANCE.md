@@ -3,6 +3,7 @@
 How to measure: open the live site with `#debug` and use the [BALANCE] window.
 
 - **Life simulator:** bots play whole lives through the normal rules.
+- **Stat pacing:** a greedy trainer's lives, measured against hidden potential.
 - **Fight simulator:** one enemy against many people of a chosen age.
 
 The same settings always give the same numbers. Results download as CSV or JSON.
@@ -130,5 +131,65 @@ Every design target passes. Each ending now matches how the life answered fate:
 - **Scholars who follow fate still die in fights about half the time.** This comes from the
   enemy curve (finding 4 of sweep 1), not from destiny: Cave Trolls wait in danger-5 places,
   including places scholars go to gather.
+
+## Sweep 3 (progression pacing)
+
+Seed `pacing` for the pacing table; seed `sweep` for the bots. Low fantasy (the only genre).
+
+### What changed
+
+- **Stats take a lifetime.** On the old rules, "Train a week" had no cost but time, and
+  Childhood grew fastest (x1.5). About 100 clicks took a newborn to the +50 training cap by
+  age 5 or 6: raw Body about 60, six times an ordinary adult.
+- **New growth rules** (src/engine/growthConfig.ts):
+  - Hidden potential per stat.
+  - Age caps of 35%, 75% and 100% of potential.
+  - Diminishing returns.
+  - Training costs Stamina or Focus and tires.
+  - Everyday growth toward an ordinary adult.
+  - Rarity-rolled level-up gains.
+- **Bots play like sensible people.** Adventurers keep to safe roads until Body and Agility
+  reach 8, train Body and Agility, and seek fights no deeper than their body can take. Before
+  these changes they died in fights in 42 to 57% of lives, because they wandered into danger
+  as children.
+
+### Pacing (greedy trainer: a week on its best stat every season, 500 lives)
+
+| Lives            | n   | Childhood, highest stat | End of Youth, trained stat | Prime peak, trained stat | Peak 85–95% | 100% | Past potential |
+| ---------------- | --- | ----------------------- | -------------------------- | ------------------------ | ----------- | ---- | -------------- |
+| All              | 500 | 33% (max)               | 63% (p10 62, p90 65)       | 88% (p10 87, p90 90)     | 99.6%       | 0%   | 0%             |
+| Common talent    | 273 | 33%                     | 63%                        | 89%                      | 100%        | 0%   | 0%             |
+| Uncommon talent  | 134 | 33%                     | 63%                        | 88%                      | 100%        | 0%   | 0%             |
+| Rare talent      | 62  | 33%                     | 64%                        | 89%                      | 100%        | 0%   | 0%             |
+| Epic talent      | 26  | 33%                     | 62%                        | 88%                      | 92%         | 0%   | 0%             |
+| Legendary/Mythic | 5   | 32%                     | 63%                        | 88%                      | 100%        | 0%   | 0%             |
+
+- Training every week without pause (a probe, 4 lives): about 32% of potential at age 4,
+  70% at 20, 93% in Prime. Rest matters, but constant work still pays.
+- No training at all: stats sit at 7 to 14 at age 60, around an ordinary adult.
+- Past birth potential: 0 of 150 adventurer lives and 0 of 150 scholar lives.
+  Breakthroughs (Legendary or Mythic level-up rolls, Epic+ talents, Unwritten) raise the
+  ceiling, but the stat must still grow into it.
+
+### Bots (40 lives each, drifter 60)
+
+| Bot / fate choices  | Median age | Died in combat | Endings                                  | Unwritten |
+| ------------------- | ---------- | -------------- | ---------------------------------------- | --------- |
+| drifter / follow    | 77         | 0%             | Unfinished 100%                          | 0%        |
+| adventurer / follow | 67         | 47.5%          | Fulfilled 78%, Unfinished 18%, Bent 5%   | 0%        |
+| adventurer / random | 72         | 32.5%          | Unfinished 50%, Broken 25%, Bent 20%     | 5%        |
+| adventurer / defy   | 72         | 40%            | Unwritten 63%, Broken 38%                | 62.5%     |
+| scholar / follow    | 74         | 27.5%          | Fulfilled 63%, Unfinished 30%, Bent 8%   | 0%        |
+| scholar / random    | 77         | 5%             | Unfinished 50%, Broken 30%, Bent 18%     | 0%        |
+| scholar / defy      | 77         | 10%            | Unwritten 65%, Broken 33%, Unfinished 3% | 65%       |
+
+Every design target passes.
+
+### Still open
+
+- Adventurers who follow fate are just under the "fewer than half die in a fight" line
+  (47.5%). The enemy curve (sweep 1, finding 4) is still the main cause.
+- Skill growth still uses the old Childhood-fastest multiplier (chapters.ts growthRate).
+  Practice now costs Stamina or Focus, which slows skills by about a third.
 
 After any change, re-run the same settings and add a new sweep section here.

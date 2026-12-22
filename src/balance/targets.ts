@@ -1,3 +1,4 @@
+import type { PacingSummary } from './pacing'
 import type { BatchSummary } from './summary'
 import type { FateStance, Policy } from './bots'
 
@@ -160,4 +161,47 @@ export function checkTargets(
       (!t.stances || t.stances.includes(stance)) &&
       summary.lives >= t.minLives,
   ).map((t) => ({ id: t.id, label: t.label, ...t.check(summary) }))
+}
+
+// ---------------------------------------------------------------------------
+// Stat pacing (greedy trainer): progression must take a lifetime.
+
+/** Pacing targets: the 500-life test fails when any of these breaks. */
+export const PACING_TARGETS: readonly {
+  id: string
+  label: string
+  check(s: PacingSummary): { ok: boolean; detail: string }
+}[] = [
+  {
+    id: 'childhood-cap',
+    label: 'No stat above 35% of potential before the end of Childhood',
+    check: (s) => ({ ok: s.childhoodMax.max <= 35, detail: `highest ${s.childhoodMax.max}%` }),
+  },
+  {
+    id: 'youth-end',
+    label: 'Training reaches about 60% of potential by the end of Youth (median 50–70%)',
+    check: (s) => ({
+      ok: s.youthEnd.median >= 50 && s.youthEnd.median <= 70,
+      detail: `median ${s.youthEnd.median}%`,
+    }),
+  },
+  {
+    id: 'prime-peak',
+    label: 'Most lives peak at 85–95% of potential in Prime (> 50% of lives)',
+    check: (s) => ({ ok: s.peakInBandRate > 50, detail: `${s.peakInBandRate}% of lives` }),
+  },
+  {
+    id: 'prime-full',
+    label: 'Reaching 100% of potential is uncommon (< 10% of lives)',
+    check: (s) => ({ ok: s.reachedFullRate < 10, detail: `${s.reachedFullRate}% of lives` }),
+  },
+  {
+    id: 'exceed',
+    label: 'Exceeding potential is rare (< 5% of lives)',
+    check: (s) => ({ ok: s.exceededRate < 5, detail: `${s.exceededRate}% of lives` }),
+  },
+]
+
+export function checkPacing(summary: PacingSummary): TargetResult[] {
+  return PACING_TARGETS.map((t) => ({ id: t.id, label: t.label, ...t.check(summary) }))
 }

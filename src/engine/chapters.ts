@@ -1,7 +1,7 @@
 /**
  * Life chapters, mapped onto the world's expected lifespan.
- * Each chapter also carries the age multipliers later systems use:
- * growthRate scales skill and stat growth, bodyFactor scales physical stats.
+ * growthRate scales skill and knowledge growth. Stat growth by age (caps,
+ * speed, physical decline) lives in growthConfig.ts.
  */
 
 export const LIFE_CHAPTERS = ['Childhood', 'Youth', 'Prime', 'Decline', 'Twilight'] as const
@@ -11,15 +11,14 @@ export interface ChapterProfile {
   /** Start of the chapter as a fraction of the expected lifespan. */
   startFraction: number
   growthRate: number
-  bodyFactor: number
 }
 
 export const CHAPTER_PROFILES: Record<LifeChapter, ChapterProfile> = {
-  Childhood: { startFraction: 0, growthRate: 1.5, bodyFactor: 0.5 },
-  Youth: { startFraction: 0.15, growthRate: 1.25, bodyFactor: 0.9 },
-  Prime: { startFraction: 0.3, growthRate: 1, bodyFactor: 1 },
-  Decline: { startFraction: 0.6, growthRate: 0.6, bodyFactor: 0.85 },
-  Twilight: { startFraction: 0.85, growthRate: 0.3, bodyFactor: 0.65 },
+  Childhood: { startFraction: 0, growthRate: 1.5 },
+  Youth: { startFraction: 0.15, growthRate: 1.25 },
+  Prime: { startFraction: 0.3, growthRate: 1 },
+  Decline: { startFraction: 0.6, growthRate: 0.6 },
+  Twilight: { startFraction: 0.85, growthRate: 0.3 },
 }
 
 /** Age (in years) at which a chapter begins for a given lifespan. */

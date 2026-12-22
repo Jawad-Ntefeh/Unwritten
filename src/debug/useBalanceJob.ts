@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { BalanceJob, BalanceReply, FightsJob, LivesJob } from '../balance/messages'
+import type { BalanceJob, BalanceReply, FightsJob, LivesJob, PacingJob } from '../balance/messages'
 import { runJob } from '../balance/runJob'
 
-type JobInput = Omit<LivesJob, 'id'> | Omit<FightsJob, 'id'>
+type JobInput = Omit<LivesJob, 'id'> | Omit<FightsJob, 'id'> | Omit<PacingJob, 'id'>
 
 /** Runs balance jobs in a Web Worker (or, failing that, in small steps on the page). */
 export function useBalanceJob() {
@@ -36,7 +36,7 @@ export function useBalanceJob() {
     current.current = job.id
     setError(null)
     setReply(null)
-    setProgress({ done: 0, total: job.type === 'lives' ? job.lives : job.fights })
+    setProgress({ done: 0, total: job.type === 'fights' ? job.fights : job.lives })
     stopWorker()
     try {
       const w = new Worker(new URL('../balance/worker.ts', import.meta.url), { type: 'module' })

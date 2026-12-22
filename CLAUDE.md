@@ -71,6 +71,9 @@ and storage names are prefixed with 'unwritten'.
 Current phase: 10 (balance tools done; all phases built). Update this line at the end of every phase.
 
 ## Conventions
+- Stat growth rules (potential, age caps, diminishing returns, training cost, fatigue,
+  level-up gains) live in src/engine/growth.ts; every number is in src/engine/growthConfig.ts.
+  Check pacing with the 500-life test in src/balance/pacing after changing them.
 - Content is data-driven: typed objects in src/content. Genre templates live in
   src/content/genres (registered in genres/index.ts); generateWorld(template, seed) turns one
   into WorldRules. The handmade test world (src/content/testWorld) has a fixed map for tests.

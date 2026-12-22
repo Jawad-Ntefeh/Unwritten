@@ -3,7 +3,8 @@ import {
   ActionSchema,
   hashValue,
   OutdatedSaveError,
-  parseGameState,
+  loadGameState,
+  type LoadedState,
   type Action,
   type GameState,
 } from '../engine'
@@ -20,6 +21,8 @@ export interface LoadedRun {
   state: GameState
   history: Action[]
   savedAt: number
+  /** Set when the save was written by an older version and brought up to date. */
+  migratedFrom: number | null
 }
 
 /** Writes the life in progress. Called after every action (ironman). */
@@ -45,19 +48,27 @@ export async function saveRun(
 export async function loadRun(db: UnwrittenDB): Promise<LoadedRun | null> {
   const record = await db.runs.get('current')
   if (!record) return null
-  let state: GameState
+  // The fingerprint covers the state as it was saved, before any migration.
+  if (hashValue(record.state) !== record.stateHash) {
+    throw new CorruptSaveError('Save fingerprint does not match its contents.')
+  }
+  let loaded: LoadedState
   let history: Action[]
   try {
-    state = parseGameState(record.state)
+    loaded = loadGameState(record.state)
     history = z.array(ActionSchema).parse(record.history)
   } catch (err) {
     if (err instanceof OutdatedSaveError) throw err
     throw new CorruptSaveError(`Save failed validation: ${(err as Error).message}`)
   }
-  if (hashValue(state) !== record.stateHash) {
-    throw new CorruptSaveError('Save fingerprint does not match its contents.')
+  // A migrated life is saved straight away in the new format (ironman).
+  if (loaded.migratedFrom !== null) await saveRun(db, loaded.state, history)
+  return {
+    state: loaded.state,
+    history,
+    savedAt: record.savedAt,
+    migratedFrom: loaded.migratedFrom,
   }
-  return { state, history, savedAt: record.savedAt }
 }
 
 /** Removes the life in progress (used when a run ends, or by the debug panel). */

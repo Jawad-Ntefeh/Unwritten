@@ -7,9 +7,9 @@ import {
   effectiveWorldStat,
   findSkill,
   skillXpToNext,
-  statPointCost,
-  TRAINED_CAP,
 } from './character'
+import { ageCapUnits, currentUnits } from './growth'
+import { POTENTIAL_ROLL, STAT_UNIT } from './growthConfig'
 import { applyAction, createRun, InvalidActionError } from './engine'
 import { BASE_ODDS, ODDS_SCALE, RARITIES, rarityAtLeast } from './rarity'
 import { CORE_STATS, type GameState } from './state'
@@ -22,20 +22,27 @@ function act(state: GameState, ...actions: Action[]): GameState {
 /** Skips 30 years: the test world's Prime starts at 24. */
 const toPrime = (s: GameState) =>
   act(s, ...Array.from({ length: 3 }, () => ({ type: 'skip', seasons: 40 }) as const))
+const practiseWeeks = (skillId: string, weeks: number): Action[] =>
+  Array.from({ length: weeks }, () => ({ type: 'practice', skillId, hours: 168 }) as const)
 const talentRarity = (s: GameState) =>
   TEST_WORLD.talents.find((t) => t.id === s.character.talentId)!.rarity
 
 describe('birth', () => {
-  it('rolls base stats 3-15, world stats in range and a talent, deterministically', () => {
+  it('rolls a hidden potential per stat and a newborn share of it, deterministically', () => {
     const s = newRun()
+    const max = POTENTIAL_ROLL.dice * POTENTIAL_ROLL.sides + POTENTIAL_ROLL.plus + 6
     for (const stat of CORE_STATS) {
       const p = s.character.stats[stat]
-      expect(p.base).toBeGreaterThanOrEqual(3)
-      expect(p.base).toBeLessThanOrEqual(15)
+      expect(p.potential).toBeGreaterThanOrEqual(POTENTIAL_ROLL.dice + POTENTIAL_ROLL.plus)
+      expect(p.potential).toBeLessThanOrEqual(max)
+      expect(p.base).toBeGreaterThanOrEqual(1)
+      expect(p.base).toBeLessThanOrEqual(Math.floor((p.potential * 35) / 100))
       expect(p.trained).toBe(0)
+      expect(p.breakthrough).toBe(0)
     }
     expect(s.character.worldStats.aether!.base).toBeGreaterThanOrEqual(0)
     expect(s.character.worldStats.aether!.base).toBeLessThanOrEqual(5)
+    expect(s.character.fatigue).toEqual({})
     expect(TEST_WORLD.talents.some((t) => t.id === s.character.talentId)).toBe(true)
     expect(s.rarestFind?.label).toMatch(/^Talent: /)
     expect(newRun().character).toEqual(s.character)
@@ -60,17 +67,17 @@ describe('birth', () => {
 })
 
 describe('effective and derived stats', () => {
-  it('physical stats grow with the body; mind does not', () => {
+  it('physical stats decline with age; mind does not', () => {
     const child = newRun()
     child.character.talentId = 'steady-breath' // Spirit +1 only
     child.character.stats.Body.base = 10
     child.character.stats.Mind.base = 10
-    expect(effectiveStat(child, 'Body')).toBe(5) // Childhood bodyFactor 0.5
-    expect(effectiveStat(child, 'Mind')).toBe(10)
+    expect(effectiveStat(child, 'Body')).toBe(10)
     const adult = { ...child, life: { ...child.life, chapter: 'Prime' as const } }
     expect(effectiveStat(adult, 'Body')).toBe(10)
     const old = { ...child, life: { ...child.life, chapter: 'Twilight' as const } }
-    expect(effectiveStat(old, 'Body')).toBe(7) // 0.65
+    expect(effectiveStat(old, 'Body')).toBe(8) // 80%
+    expect(effectiveStat(old, 'Mind')).toBe(10)
   })
 
   it('talent and title bonuses add to stats', () => {
@@ -99,27 +106,64 @@ describe('effective and derived stats', () => {
 })
 
 describe('training', () => {
-  it('turns hours into trained points with a rising cost', () => {
-    expect(statPointCost(0)).toBe(100)
-    expect(statPointCost(4)).toBe(500)
+  const units = (s: GameState, stat: 'Body' | 'Mind') => currentUnits(s.character.stats[stat])
+
+  it('costs time and Focus; when Focus runs dry the hours are rest', () => {
     const s = toPrime(newRun())
-    s.character.talentId = 'bookish' // no Mind growth bonus
+    s.character.talentId = 'bookish'
     const after = act(s, { type: 'train', target: 'Mind', hours: 168 })
-    // 168h * 5 xp = 840 xp: costs 100+200+300 = 600 -> 3 points, 240 left
-    expect(after.character.stats.Mind.trained).toBe(3)
-    expect(after.character.stats.Mind.xp).toBe(240)
     expect(after.clock - s.clock).toBe(168 * 60)
-    expect(after.log.at(-1)!.text).toContain('Mind +3')
+    expect(units(after, 'Mind')).toBeGreaterThan(units(s, 'Mind'))
+    const text = after.log.at(-1)!.text
+    const worked = Number(/for (\d+) hours/.exec(text)![1])
+    expect(worked).toBeGreaterThan(10)
+    expect(worked).toBeLessThan(168)
+    expect(text).toContain('recovering')
   })
 
-  it('children learn faster than adults', () => {
-    const child = newRun()
-    child.character.talentId = 'bookish'
-    const adult = toPrime(newRun())
-    adult.character.talentId = 'bookish'
-    const c = act(child, { type: 'train', target: 'Mind', hours: 100 }).character.stats.Mind
-    const a = act(adult, { type: 'train', target: 'Mind', hours: 100 }).character.stats.Mind
-    expect(c.trained * 1000 + c.xp).toBeGreaterThan(a.trained * 1000 + a.xp)
+  it('a week of training is a small step, not a leap', () => {
+    const s = toPrime(newRun())
+    const after = act(s, { type: 'train', target: 'Body', hours: 168 })
+    const gained = units(after, 'Body') - units(s, 'Body')
+    expect(gained).toBeGreaterThan(0)
+    expect(gained).toBeLessThan(2 * STAT_UNIT)
+  })
+
+  it('repeating the same training gives less until the character rests', () => {
+    const s = toPrime(newRun())
+    const one = act(s, { type: 'train', target: 'Body', hours: 24 })
+    const two = act(one, { type: 'train', target: 'Body', hours: 24 })
+    const first = units(one, 'Body') - units(s, 'Body')
+    const second = units(two, 'Body') - units(one, 'Body')
+    expect(one.character.fatigue.Body).toBeGreaterThan(0)
+    expect(second).toBeLessThan(first)
+    const rested = act(one, { type: 'daily', hours: 168 })
+    expect(rested.character.fatigue.Body).toBeUndefined()
+    // Mind is not tired by Body work.
+    expect(one.character.fatigue.Mind).toBeUndefined()
+  })
+
+  it('a child cannot train past the Childhood share of potential', () => {
+    let s = newRun()
+    for (let i = 0; i < 120; i++) s = act(s, { type: 'train', target: 'Body', hours: 168 })
+    expect(s.life.chapter).toBe('Childhood')
+    const p = s.character.stats.Body
+    expect(currentUnits(p)).toBeLessThanOrEqual(ageCapUnits(s, { kind: 'core', stat: 'Body' }))
+    expect((p.base + p.trained) * 100).toBeLessThanOrEqual(p.potential * 35)
+    // The player is told why it stalls, without numbers.
+    const last = s.log.findLast((e) => e.kind === 'train')!.text
+    expect(last).toMatch(/years hold you back|worn out/)
+    expect(last.replace(/\d+ hours/, '')).not.toMatch(/\d/)
+  })
+
+  it('gains crawl near the cap', () => {
+    const far = toPrime(newRun())
+    const near = structuredClone(far)
+    const p = near.character.stats.Body
+    p.base = p.potential - 2
+    const gain = (s: GameState) =>
+      units(act(s, { type: 'train', target: 'Body', hours: 24 }), 'Body') - units(s, 'Body')
+    expect(gain(near) * 10).toBeLessThan(gain(far))
   })
 
   it('talent growth multipliers apply', () => {
@@ -127,24 +171,19 @@ describe('training', () => {
     plain.character.talentId = 'bookish'
     const gifted = structuredClone(plain)
     gifted.character.talentId = 'ironblood' // Body growth x1.3
-    const p = act(plain, { type: 'train', target: 'Body', hours: 100 }).character.stats.Body
-    const g = act(gifted, { type: 'train', target: 'Body', hours: 100 }).character.stats.Body
-    expect(p.trained).toBe(2) // 500 xp: 100 + 200, next costs 300
-    expect(g.trained).toBe(3) // 650 xp: 100 + 200 + 300
-  })
-
-  it('stops at the training cap', () => {
-    const s = newRun()
-    s.character.stats.Body.trained = TRAINED_CAP
-    const after = act(s, { type: 'train', target: 'Body', hours: 168 })
-    expect(after.character.stats.Body.trained).toBe(TRAINED_CAP)
-    expect(after.character.stats.Body.xp).toBe(0)
+    const p = act(plain, { type: 'train', target: 'Body', hours: 24 })
+    const g = act(gifted, { type: 'train', target: 'Body', hours: 24 })
+    expect(units(g, 'Body') - units(gifted, 'Body')).toBeGreaterThan(
+      units(p, 'Body') - units(plain, 'Body'),
+    )
   })
 
   it('trains world stats by id', () => {
     const s = toPrime(newRun())
     const after = act(s, { type: 'train', target: 'aether', hours: 50 })
-    expect(after.character.worldStats.aether!.trained).toBeGreaterThan(0)
+    expect(currentUnits(after.character.worldStats.aether!)).toBeGreaterThan(
+      currentUnits(s.character.worldStats.aether!),
+    )
   })
 
   it('rejects unknown targets without spending time', () => {
@@ -154,13 +193,12 @@ describe('training', () => {
     )
   })
 
-  it('an interrupted session only counts the hours spent', () => {
+  it('an interrupted session only spends the hours up to the interruption', () => {
     let s = toPrime(newRun())
-    s.character.talentId = 'bookish'
     s = act(s, { type: 'debug/scheduleFated', inDays: 1, title: 'Interruption' })
     const r = applyAction(s, { type: 'train', target: 'Mind', hours: 168 })
     expect(r.interruptedBy).toBeDefined()
-    expect(r.state.character.stats.Mind.trained).toBe(1) // 24h -> 120 xp -> 1 point
+    expect(r.state.clock - s.clock).toBeLessThanOrEqual(24 * 60)
   })
 })
 
@@ -169,11 +207,21 @@ describe('skills', () => {
     const s = toPrime(newRun())
     s.character.talentId = 'bookish'
     expect(skillXpToNext(1)).toBe(100)
-    const after = act(s, { type: 'practice', skillId: 'haggling', hours: 30 })
-    const skill = findSkill(after, 'haggling')!
-    // 300 xp: 100 to L2, then 200 toward the 400 needed for L3
-    expect(skill.level).toBe(2)
-    expect(skill.xp).toBe(200)
+    const first = act(s, { type: 'practice', skillId: 'haggling', hours: 5 })
+    // Five fresh hours: 50 xp, paid from Focus (haggling is social).
+    expect(findSkill(first, 'haggling')).toMatchObject({ level: 1, xp: 50 })
+    expect(first.character.pools.focus).toBeLessThan(s.character.pools.focus)
+    expect(first.clock - s.clock).toBe(5 * 60)
+    const later = act(first, { type: 'practice', skillId: 'haggling', hours: 30 })
+    expect(findSkill(later, 'haggling')!.level).toBe(2)
+  })
+
+  it('practice without Focus or Stamina left is rest', () => {
+    const s = toPrime(newRun())
+    s.character.pools.focus = 0
+    const r = applyAction(s, { type: 'practice', skillId: 'haggling', hours: 1 })
+    expect(findSkill(r.state, 'haggling')).toBeUndefined()
+    expect(r.entries.at(-1)!.text).toContain('too worn out')
   })
 
   it('cannot practise skills that must be awakened or evolved', () => {
@@ -192,11 +240,7 @@ describe('skills', () => {
   it('evolves at the milestone when the hidden requirement is met', () => {
     const s = toPrime(newRun())
     s.character.stats.Agility.base = 15
-    const after = act(
-      s,
-      { type: 'practice', skillId: 'swordplay', hours: 168 },
-      { type: 'practice', skillId: 'swordplay', hours: 168 },
-    )
+    const after = act(s, ...practiseWeeks('swordplay', 3))
     expect(findSkill(after, 'swordplay')).toBeUndefined()
     const evolved = findSkill(after, 'flowing-blade')!
     expect(evolved.level).toBeGreaterThanOrEqual(5)
@@ -210,11 +254,7 @@ describe('skills', () => {
     const s = toPrime(newRun())
     s.character.stats.Agility.base = 3
     s.character.talentId = 'bookish'
-    const after = act(
-      s,
-      { type: 'practice', skillId: 'swordplay', hours: 168 },
-      { type: 'practice', skillId: 'swordplay', hours: 168 },
-    )
+    const after = act(s, ...practiseWeeks('swordplay', 6))
     expect(findSkill(after, 'swordplay')!.level).toBeGreaterThanOrEqual(5)
     expect(findSkill(after, 'flowing-blade')).toBeUndefined()
   })
@@ -259,12 +299,7 @@ describe('titles', () => {
   it('Apprentice is earned at skill level 5, once', () => {
     let s = toPrime(newRun())
     s.character.stats.Agility.base = 3
-    s = act(
-      s,
-      { type: 'practice', skillId: 'swordplay', hours: 168 },
-      { type: 'practice', skillId: 'swordplay', hours: 168 },
-      { type: 'scene', minutes: 5 },
-    )
+    s = act(s, ...practiseWeeks('swordplay', 6), { type: 'scene', minutes: 5 })
     expect(s.character.titles.filter((t) => t.defId === 'apprentice')).toHaveLength(1)
   })
 })

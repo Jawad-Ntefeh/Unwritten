@@ -5,10 +5,11 @@ import {
   effectiveWorldStat,
   injuryDef,
   originDef,
+  PHYSICAL_AGE_PERCENT,
   PHYSICAL_STATS,
   skillDef,
   skillXpToNext,
-  statPointCost,
+  statHint,
   talentDef,
   titleDef,
   type GameState,
@@ -44,22 +45,19 @@ export function StatusWindow({ state }: { state: GameState }) {
       <div className={styles.grid}>
         <table className={styles.table}>
           <tbody>
-            {CORE_STATS.map((stat) => {
-              const p = character.stats[stat]
-              return (
-                <tr key={stat}>
-                  <th>{stat}</th>
-                  <td className={styles.value}>{effectiveStat(state, stat)}</td>
-                  <td className={styles.dim}>
-                    {p.base}+{p.trained}
-                    {PHYSICAL_STATS.includes(stat) ? ' · age' : ''}
-                  </td>
-                  <td className={styles.dim}>
-                    {p.xp}/{statPointCost(p.trained)}
-                  </td>
-                </tr>
-              )
-            })}
+            {CORE_STATS.map((stat) => (
+              <tr key={stat}>
+                <th>{stat}</th>
+                <td className={styles.value}>{effectiveStat(state, stat)}</td>
+                <td className={styles.hint}>
+                  {statHint(state, stat)}
+                  {PHYSICAL_STATS.includes(stat) &&
+                    PHYSICAL_AGE_PERCENT[state.life.chapter] < 100 && (
+                      <span className={styles.dim}> Age weighs on it.</span>
+                    )}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
         <table className={styles.table}>

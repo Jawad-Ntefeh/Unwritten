@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  checkPacing,
   checkTargets,
   fightWorld,
   POLICIES,
@@ -10,6 +11,7 @@ import {
   STANCES,
   summarize,
   summarizeFights,
+  summarizePacing,
   UPBRINGINGS,
   type FateStance,
   type Policy,
@@ -389,6 +391,84 @@ function FightSimulator() {
   )
 }
 
+/** Stat pacing: a greedy trainer's lives, measured against hidden potential. */
+function PacingSimulator() {
+  const [genreId, setGenreId] = useState(GENRES[0]!.id)
+  const [lives, setLives] = useState('100')
+  const [seed, setSeed] = useState('pace')
+  const job = useBalanceJob()
+  const samples = job.reply?.type === 'pacing-done' ? job.reply.samples : null
+  const summary = useMemo(() => (samples ? summarizePacing(samples) : null), [samples])
+  const count = Math.min(1000, Math.max(1, Math.floor(Number(lives) || 1)))
+
+  return (
+    <div className={styles.section}>
+      <h3>Stat pacing</h3>
+      <div className={styles.row}>
+        <label className={styles.field}>
+          Genre
+          <select value={genreId} onChange={(e) => setGenreId(e.target.value)}>
+            {GENRES.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.genre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={styles.field}>
+          Lives
+          <input value={lives} onChange={(e) => setLives(e.target.value)} inputMode="numeric" />
+        </label>
+        <label className={styles.field}>
+          Seed
+          <input value={seed} onChange={(e) => setSeed(e.target.value)} />
+        </label>
+      </div>
+      <p className={styles.note}>
+        {POLICY_INFO.greedy} Shares are of each stat&apos;s hidden potential. No Fate Threads.
+      </p>
+      <div className={styles.buttons}>
+        <button
+          className={styles.button}
+          disabled={job.running}
+          onClick={() =>
+            job.start({ type: 'pacing', genreId, baseSeed: seed || 'pace', lives: count })
+          }
+        >
+          Simulate {count} lives
+        </button>
+      </div>
+      {job.progress && <Progress {...job.progress} onCancel={job.cancel} />}
+      {job.error && <p className={styles.error}>{job.error}</p>}
+      {summary && samples && (
+        <>
+          <ul className={styles.list}>
+            {checkPacing(summary).map((t) => (
+              <li key={t.id} className={t.ok ? styles.pass : styles.error}>
+                {t.ok ? '✓' : '✗'} {t.label}: {t.detail}
+              </li>
+            ))}
+          </ul>
+          <dl className={styles.facts}>
+            <dt>Childhood, highest stat</dt>
+            <dd>{fmt(summary.childhoodMax)}</dd>
+            <dt>Trained stat, end of Youth</dt>
+            <dd>{fmt(summary.youthEnd)}</dd>
+            <dt>Trained stat, Prime peak</dt>
+            <dd>{fmt(summary.primePeak)}</dd>
+            <dt>Peak 85–95%</dt>
+            <dd>{summary.peakInBandRate}%</dd>
+            <dt>Reached 100%</dt>
+            <dd>{summary.reachedFullRate}%</dd>
+            <dt>Past birth potential</dt>
+            <dd>{summary.exceededRate}%</dd>
+          </dl>
+        </>
+      )}
+    </div>
+  )
+}
+
 /** [BALANCE] window: simulators for tuning. Never touches the life in progress. */
 export function BalanceWindow() {
   return (
@@ -398,6 +478,7 @@ export function BalanceWindow() {
         The same settings always give the same numbers.
       </p>
       <LifeSimulator />
+      <PacingSimulator />
       <FightSimulator />
     </SystemWindow>
   )

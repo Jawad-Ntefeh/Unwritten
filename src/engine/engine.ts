@@ -1,3 +1,5 @@
+import { naturalGrowthSeason, practicePool, trainingNote } from './growth'
+import { PRACTICE_POOL_COST_PERCENT } from './growthConfig'
 import { TIME_LIMITS, type Action } from './actions'
 import { chapterForAge, chapterIndex, LIFE_CHAPTERS, type LifeChapter } from './chapters'
 import {
@@ -10,7 +12,10 @@ import {
   practiceSkill,
   resolveTrainTarget,
   RuleError,
-  trainStat,
+  payForHour,
+  skillDef,
+  trainHour,
+  trainTargetName,
   type StepContext,
 } from './character'
 import { agingSeasonTick } from './aging'
@@ -139,6 +144,7 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
     schemaVersion: SAVE_SCHEMA_VERSION,
     runId,
     seed,
+    migratedFrom: null,
     world: structuredClone(world),
     rng: {},
     clock: birthTime,
@@ -203,7 +209,11 @@ function applyActionUnchecked(state: GameState, action: Action): StepResult {
     throw new InvalidActionError('You are in a fight.')
   }
   if (!state.combat && isCombat) throw new InvalidActionError('You are not in a fight.')
-  const step = new Step(structuredClone(state), new RngStreams(state.seed, state.rng))
+  // The world's rules never change during a life, so every step shares them;
+  // only the life's own state is copied.
+  const { world, ...rest } = state
+  const copy: GameState = { ...structuredClone(rest), world }
+  const step = new Step(copy, new RngStreams(state.seed, state.rng))
   try {
     runAction(step, state, action)
   } catch (err) {
@@ -239,9 +249,23 @@ function runAction(step: Step, state: GameState, action: Action): void {
     case 'train': {
       requireRange('Training hours', action.hours, TIME_LIMITS.daily.min, TIME_LIMITS.daily.max)
       const target = resolveTrainTarget(state.world, action.target)
-      const start = step.state.clock
-      step.advanceTo(start + action.hours * MINUTES_PER_HOUR, true)
-      if (step.state.clock > start) trainStat(step, target, step.state.clock - start)
+      const name = trainTargetName(state.world, target)
+      // Hour by hour: each hour of work costs Stamina or Focus and tires; when
+      // the pool runs dry, the time is spent resting instead.
+      let gained = 0
+      const worked = effortHours(step, action.hours, () => {
+        const hour = trainHour(step.state, target)
+        gained += hour.gained
+        return hour.rest
+      })
+      const rest = worked < action.hours ? ' The rest of the time you spend recovering.' : ''
+      const note = gained === 0 ? trainingNote(step.state, target) : null
+      step.log(
+        'train',
+        worked === 0
+          ? `You are too worn out to train ${name}, and rest instead.`
+          : `You train ${name} for ${worked} hours.${rest}${gained > 0 ? ` ${name} +${gained}.` : ''}${note ? ` ${note}` : ''}`,
+      )
       break
     }
     case 'practice': {
@@ -249,9 +273,14 @@ function runAction(step: Step, state: GameState, action: Action): void {
       if (!canPractice(state, action.skillId)) {
         throw new InvalidActionError(`You cannot practise "${action.skillId}".`)
       }
-      const start = step.state.clock
-      step.advanceTo(start + action.hours * MINUTES_PER_HOUR, true)
-      if (step.state.clock > start) practiceSkill(step, action.skillId, step.state.clock - start)
+      // Practice costs Stamina or Focus too; out of it, the hours are rest.
+      const def = skillDef(state.world, action.skillId)
+      const pool = practicePool(def.category)
+      const worked = effortHours(step, action.hours, () =>
+        payForHour(step.state, pool, PRACTICE_POOL_COST_PERCENT),
+      )
+      if (worked > 0) practiceSkill(step, action.skillId, worked * MINUTES_PER_HOUR)
+      else step.log('skill', `You are too worn out to practise ${def.name}, and rest instead.`)
       break
     }
     case 'travel': {
@@ -475,6 +504,24 @@ function requireRange(label: string, value: number, min: number, max: number): v
 }
 
 /** Mutable working copy for one engine step. */
+/**
+ * Runs `hours` of effort hour by hour. `work` pays for one hour and returns 0,
+ * or returns the hours of rest needed first (then that rest is taken).
+ * Stops early when a fated event interrupts. Returns the hours worked.
+ */
+function effortHours(step: Step, hours: number, work: () => number): number {
+  let worked = 0
+  let spent = 0
+  while (spent < hours) {
+    const rest = work()
+    const span = rest > 0 ? Math.min(hours - spent, rest) : 1
+    if (rest === 0) worked += 1
+    spent += span
+    if (step.advanceTo(step.state.clock + span * MINUTES_PER_HOUR, true)) break
+  }
+  return worked
+}
+
 class Step implements StepContext {
   readonly entries: LogEntry[] = []
   interruptedBy: ScheduledEvent | undefined
@@ -555,6 +602,7 @@ class Step implements StepContext {
     for (let b = firstBoundary; b <= time; b += seasonLength) {
       this.state.clock = b
       npcSeasonTick(this)
+      naturalGrowthSeason(this.state)
       fateSeasonTick(this)
       agingSeasonTick(this)
       // A life that ends here stops the clock and the rest of the action.

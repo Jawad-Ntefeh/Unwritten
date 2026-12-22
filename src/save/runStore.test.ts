@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { TEST_WORLD } from '../content/testWorld'
 import { applyAction, createRun, OutdatedSaveError, type Action } from '../engine'
+import { asVersion8 } from '../engine/oldSaves'
 import { UnwrittenDB } from './db'
 import { CorruptSaveError, deleteRun, loadRun, saveRun } from './runStore'
 
@@ -60,9 +61,21 @@ describe('run storage', () => {
   it('reports saves from an older format as outdated, not corrupt', async () => {
     const db = freshDb()
     const state = createRun({ runId: 'r', seed: 's', world: TEST_WORLD })
-    await saveRun(db, state, [])
-    await db.runs.update('current', { 'state.schemaVersion': 1 } as never)
+    await saveRun(db, { ...state, schemaVersion: 1 } as never, [])
     await expect(loadRun(db)).rejects.toBeInstanceOf(OutdatedSaveError)
+  })
+
+  it('brings a save from the previous version up to date and saves it at once', async () => {
+    const db = freshDb()
+    const state = createRun({ runId: 'r', seed: 's', world: TEST_WORLD })
+    state.character.stats.Body.trained = 50
+    await saveRun(db, asVersion8(state) as never, [])
+    const loaded = (await loadRun(db))!
+    expect(loaded.migratedFrom).toBe(8)
+    expect(loaded.state.character.stats.Body.trained).toBeLessThan(50)
+    const again = (await loadRun(db))!
+    expect(again.migratedFrom).toBeNull()
+    expect(again.state).toEqual(loaded.state)
   })
 
   it('deletes the life in progress', async () => {
