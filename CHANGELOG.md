@@ -1,5 +1,31 @@
 # Changelog
 
+## Phase 10: balance tools
+
+- Balance tools (src/balance): pure and deterministic like the engine, and checked by a purity
+  test. Bots play whole lives through the normal engine rules; every bot action is checked
+  like a player's.
+  - Bots: drifter (lets years pass), adventurer (explores, travels, trains, practises,
+    talks, recruits), scholar (studies, gathers, crafts). Each answers fate's choices by
+    following, defying or at random. Fight tactics: heal when low, flee when losing,
+    strongest affordable attack otherwise.
+  - Life simulator: a batch of lives, each in its own generated world. It reports age at
+    death, causes of death, deaths in combat, destiny endings, thread outcomes, Unwritten
+    rate, rarest finds, innate talents, skills, titles, awakening, fights, and engine
+    refusals.
+  - Design targets (src/balance/targets.ts): every life ends; lives last 30 to 100+ years;
+    fewer than half of adventurers die in a fight; 3 in 4 reach 30; an active life fulfils
+    1 in 5 threads; no ending takes over 80%; Mythic finds stay rare; bots are rarely
+    refused. A missed target is a warning, not an error.
+  - Fight simulator: one enemy against many people of a chosen age, raised idly or by the
+    adventurer bot. It reports win, flee and death rates, rounds and HP left.
+- Debug panel: [BALANCE] window with both simulators. They run in a Web Worker, so the page
+  stays responsive, and show progress, a Stop button, the target checks and bar charts.
+  Results download as CSV or JSON. The life in progress is never touched.
+- Guard-rail tests: simulated lives end within the promised span, the weakest enemy is easy
+  and the strongest deadly, and birth talents follow the odds table.
+- docs/BALANCE.md: findings from the first sweep, and what the numbers suggest tuning.
+
 ## Phase 9: Art AI and System UI
 
 - Art AI slot (src/ai/art): one adapter interface, `generateImage(request)`, with two
