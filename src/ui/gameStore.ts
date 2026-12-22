@@ -11,7 +11,7 @@ import {
   type ScheduledEvent,
   type WorldRules,
 } from '../engine'
-import { deleteRun, loadRun, saveRun, UnwrittenDB } from '../save'
+import { deleteRun, getAppDb, loadRun, saveRun, type UnwrittenDB } from '../save'
 
 /** 'outdated': a life saved by an older version; it can only be abandoned. */
 export type RunStatus = 'loading' | 'none' | 'active' | 'outdated' | 'error'
@@ -151,7 +151,7 @@ let appStore: GameStore | null = null
 
 /** The app-wide store, created on first use. */
 export function getGameStore(): GameStore {
-  appStore ??= createGameStore(new UnwrittenDB())
+  appStore ??= createGameStore(getAppDb())
   return appStore
 }
 

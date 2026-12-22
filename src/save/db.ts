@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import type { NarrativeRecord } from '../ai/narrator'
 import type { Action, GameState } from '../engine'
 
 /**
@@ -28,6 +29,8 @@ export interface BookOfLivesEntry {
 export class UnwrittenDB extends Dexie {
   runs!: Table<RunRecord, string>
   bookOfLives!: Table<BookOfLivesEntry, number>
+  /** Story AI text, kept beside the save and never inside GameState. */
+  narrative!: Table<NarrativeRecord, string>
 
   constructor(name: string = DB_NAME) {
     super(name)
@@ -35,5 +38,18 @@ export class UnwrittenDB extends Dexie {
       runs: 'id',
       bookOfLives: '++id, endedAt',
     })
+    this.version(2).stores({
+      runs: 'id',
+      bookOfLives: '++id, endedAt',
+      narrative: 'id, runId',
+    })
   }
+}
+
+let appDb: UnwrittenDB | null = null
+
+/** The app's one database connection, shared by the game and the story. */
+export function getAppDb(): UnwrittenDB {
+  appDb ??= new UnwrittenDB()
+  return appDb
 }

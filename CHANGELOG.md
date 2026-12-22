@@ -1,5 +1,30 @@
 # Changelog
 
+## Phase 7: Story AI
+
+- Story AI slot (src/ai): one adapter interface, `generateText(request)` with a Zod schema for
+  the reply. The Claude adapter calls the Messages API straight from the browser with the
+  player's own key (default model Claude Opus 5.6; Sonnet 5.6 and Haiku 5.5 offered),
+  structured JSON output and server-side refusal fallbacks. The SDK loads only once a key is
+  set, so the main bundle does not grow.
+- The AI only writes text. Every reply is checked against its schema, cleaned and clipped, and
+  kept beside the save (IndexedDB table `narrative`), never in GameState: AI text cannot
+  change a rule, a number or a replay.
+- One World Bible per run (premise, history, narrator voice, region and faction descriptions;
+  names always stay the engine's). Story passages are written at turning points (birth, fated
+  events, destiny, chapters, awakening, titles, discoveries, the end of a fight, death).
+- A rolling summary folds older log entries in, so requests stay small: the Bible, the summary
+  and only the newest entries in full.
+- The forged ending (title, ending and epitaph) is written from the life log and the hidden
+  defiance pattern, in plain words: no numbers or mechanics reach the prompt.
+- Story tone setting: Standard or Grim.
+- Without a key, or when a request fails, play goes on with templated text: the life log, a
+  templated World Bible and a templated ending with title and epitaph.
+- The key is kept in memory only, unless the player ticks "remember" (then localStorage,
+  prefixed 'unwritten'). A rejected key pauses requests until it changes.
+- Debug panel: [STORY AI] settings window (provider, model, tone, key, connection test) and
+  [CHRONICLE] window (passages, ending, World Bible, rolling summary).
+
 ## Phase 6: destiny
 
 - Each life is woven 4 to 7 Fate Threads at birth from the world's pool (10 low-fantasy

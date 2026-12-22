@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import {
   ageInYears,
   destinyOutcome,
-  fallbackEnding,
   effectiveStat,
   formatDate,
   generateWorld,
@@ -24,6 +23,7 @@ import styles from './DebugPanel.module.css'
 import { CombatWindow, InventoryWindow } from './CombatPanel'
 import { CraftingPanel } from './CraftingPanel'
 import { FateInspector, JournalWindow } from './DestinyPanel'
+import { ChronicleWindow, StorySettingsWindow } from './StoryPanel'
 import { GrowthControls } from './GrowthControls'
 import { WorldPanel } from './WorldPanel'
 import { GENRES } from '../content/genres'
@@ -69,11 +69,13 @@ export function DebugPanel() {
         {status === 'none' && <NewRun />}
         {status === 'active' && state && <ActiveRun state={state} />}
       </SystemWindow>
+      {status === 'active' && state && <ChronicleWindow state={state} />}
       {status === 'active' && state && <JournalWindow state={state} />}
       {status === 'active' && state && <InventoryWindow state={state} />}
       {status === 'active' && state && <CraftingPanel state={state} />}
       {status === 'active' && state && <StatusWindow state={state} />}
       {status === 'active' && state && <WorldPanel state={state} />}
+      <StorySettingsWindow />
       <SystemWindow title="RARITY LAB">
         <RarityLab
           key={state?.runId ?? 'none'}
@@ -195,8 +197,8 @@ function ActiveRun({ state }: { state: GameState }) {
         <p className={styles.error}>
           This life has ended: {state.life.causeOfDeath} (
           {formatDate(state.life.deathTime ?? state.clock, cal)}, age {Math.floor(age)}). Ending:{' '}
-          {destinyOutcome(state).type}. {fallbackEnding(state)} Nothing more can be done; abandon it
-          to start again.
+          {destinyOutcome(state).type} (see [CHRONICLE]). Nothing more can be done; abandon it to
+          start again.
         </p>
       )}
 
