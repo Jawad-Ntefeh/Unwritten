@@ -1,3 +1,4 @@
+import { toDataUrl } from '../ai/providers/image'
 import { describe, expect, it } from 'vitest'
 import { AiError } from '../ai'
 import { DEFAULT_ART_SETTINGS, type ArtSettings } from '../ai/art'
@@ -23,7 +24,7 @@ function setup(settings: Partial<ArtSettings> = {}) {
     store,
     storage: memoryStorage(),
     loadProvider: async () => provider,
-    shrink: async (u) => u,
+    shrink: toDataUrl,
     bible: () => null,
   })
   art.getState().updateSettings({ ...DEFAULT_ART_SETTINGS, ...settings })
@@ -59,7 +60,7 @@ describe('art store', () => {
   })
 
   it('forgets the pictures of other lives', async () => {
-    const { art, store, state } = setup({ provider: 'google', apiKey: 'k' })
+    const { art, store, state } = setup({ provider: 'gemini', apiKey: 'k' })
     await art.getState().sync(state)
     const next = createRun({ runId: 'next', seed: 'n', world: TEST_WORLD_UNFATED })
     await art.getState().sync(next)

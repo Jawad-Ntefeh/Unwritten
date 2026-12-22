@@ -3,6 +3,7 @@ import { createStore } from 'zustand/vanilla'
 import {
   aiEnabled,
   AiError,
+  changeAiSettings,
   listPassages,
   loadAiSettings,
   loadBible,
@@ -21,6 +22,7 @@ import {
   type TextProvider,
   type WorldBible,
 } from '../ai'
+import { slotProblem } from '../ai/providers/slots'
 import type { GameState } from '../engine'
 import { dexieNarrativeStore, getAppDb, memoryNarrativeStore } from '../save'
 import { getGameStore } from './gameStore'
@@ -57,10 +59,10 @@ export interface StoryStoreState {
 
 export type ProviderLoader = (settings: AiSettings) => Promise<TextProvider>
 
-/** Loads the Claude adapter on first use, keeping the SDK out of the main bundle. */
+/** Builds the chosen provider's adapter (loaded on first use, keeping SDKs out of the main bundle). */
 export const loadProvider: ProviderLoader = async (settings) => {
-  const { createAnthropicProvider } = await import('../ai/anthropic')
-  return createAnthropicProvider({ apiKey: settings.apiKey.trim(), model: settings.model })
+  const { connectText } = await import('../ai/providers/connect')
+  return connectText(settings)
 }
 
 export interface StoryStoreDeps {
@@ -78,7 +80,12 @@ export function createStoryStore(deps: StoryStoreDeps) {
   let purgedFor: string | null = null
 
   const getProvider = async (settings: AiSettings) => {
-    const key = `${settings.provider}|${settings.model}|${settings.apiKey}`
+    const key = JSON.stringify([
+      settings.provider,
+      settings.values[settings.provider] ?? {},
+      settings.apiKey,
+      settings.relayUrl,
+    ])
     if (provider?.key !== key) provider = { key, value: await deps.loadProvider(settings) }
     return provider.value
   }
@@ -182,7 +189,7 @@ export function createStoryStore(deps: StoryStoreDeps) {
       ending: null,
 
       updateSettings(patch) {
-        const settings = { ...get().settings, ...patch }
+        const settings = changeAiSettings(get().settings, patch)
         saveAiSettings(deps.storage, settings)
         abort?.abort()
         set({
@@ -208,7 +215,7 @@ export function createStoryStore(deps: StoryStoreDeps) {
 
       async testConnection() {
         const { settings } = get()
-        if (!aiEnabled(settings)) return 'Choose a provider and enter a key first.'
+        if (!aiEnabled(settings)) return `Not ready: ${slotProblem(settings, 'story') ?? ''}`
         try {
           const textProvider = await getProvider(settings)
           const reply = await textProvider.generateText({

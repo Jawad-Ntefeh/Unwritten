@@ -3,13 +3,8 @@ import { LIFE_CHAPTERS, LifeChapterSchema, ageInYears, type GameState } from '..
 import { AiError } from '../types'
 import type { WorldBible } from '../schemas'
 import { portraitPrompt, worldArtPrompt } from './prompts'
-import {
-  ImageUrlSchema,
-  toDataUrl,
-  type ArtAspect,
-  type ArtStyle,
-  type ImageProvider,
-} from './types'
+import type { NormalizedImage } from '../providers/image'
+import { ImageUrlSchema, type ArtAspect, type ArtStyle, type ImageProvider } from './types'
 
 /**
  * Decides when to paint: only at key moments, at most a handful per life.
@@ -97,8 +92,8 @@ export interface ArtDeps {
   provider: ImageProvider
   style: ArtStyle
   bible: WorldBible | null
-  /** Makes a picture smaller before it is kept (identity in tests). */
-  shrink: (url: string, aspect: ArtAspect) => Promise<string>
+  /** Turns a picture into the small data: URL that is kept (toDataUrl in tests). */
+  shrink: (image: NormalizedImage, aspect: ArtAspect) => Promise<string>
   now?: () => number
   signal?: AbortSignal
   /** Called before each picture is requested. */
@@ -118,7 +113,7 @@ export async function syncArt(state: GameState, deps: ArtDeps): Promise<ArtRecor
       aspect: moment.aspect,
       signal: deps.signal,
     })
-    const url = ImageUrlSchema.safeParse(await deps.shrink(toDataUrl(image), moment.aspect))
+    const url = ImageUrlSchema.safeParse(await deps.shrink(image, moment.aspect))
     if (!url.success) throw new AiError('bad-output', 'The picture could not be kept.')
     const record: ArtRecord = {
       id,

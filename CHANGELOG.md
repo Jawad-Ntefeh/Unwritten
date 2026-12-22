@@ -1,5 +1,23 @@
 # Changelog
 
+## Update: AI providers
+
+- Provider registry (src/ai/providers): each provider is one adapter that declares its id,
+  name, capabilities, settings fields and whether it needs a relay. The [STORY AI] and
+  [ART AI] windows are built from it.
+- Built-in providers: OpenAI (text and pictures), Anthropic Claude (text), Google Gemini
+  (text and pictures), Cloudflare Workers AI (text and pictures: FLUX.1 schnell, FLUX.2,
+  Leonardo Lucid Origin and Phoenix), and a custom OpenAI-compatible endpoint (text and
+  pictures: OpenRouter, Together, Groq, local tools...).
+- Each slot picks its own provider, has a "Test connection" button and an optional Relay URL.
+- relay/cloudflare-worker.js and docs/RELAY_SETUP.md: a free relay for providers that refuse
+  browser calls (Cloudflare's REST API sends no CORS headers).
+- Keys are kept per slot and provider, never sent to another provider, and hidden from every
+  error message and log.
+- Every picture is normalised to a Blob plus metadata before it is shrunk and cached.
+- Settings saved before this update are converted on load (Google art becomes Gemini; a
+  remembered key moves to its provider).
+
 ## Fix: debug panel after a deploy
 
 - [BALANCE]: if the background worker cannot run (a tab left open across a new deploy, or a

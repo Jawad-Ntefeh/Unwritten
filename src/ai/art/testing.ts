@@ -1,4 +1,5 @@
 import { AiError } from '../types'
+import { fromBase64 } from '../providers/image'
 import type { ImageProvider, ImageRequest } from './types'
 
 /** A real 1×1 PNG, base64. */
@@ -26,7 +27,7 @@ export function scriptedImageProvider() {
         failNext = null
         throw err
       }
-      return { mimeType: 'image/png', base64: TINY_PNG }
+      return fromBase64(TINY_PNG, { provider: 'scripted', model: 'test' })
     },
   }
   return provider
