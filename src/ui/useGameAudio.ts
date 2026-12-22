@@ -18,6 +18,9 @@ import { fateLevel } from './system/fate/fate'
 import { systemNotices } from './system/notices'
 import { useReducedMotion } from './theme/display'
 
+/** Gestures that let a browser start sound (touchend and click on phones). */
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
+
 /** Plays one System sound (choices, notices, reveals, glitches). */
 export function sfx(event: AudioEvent): void {
   getAudio().emit(event)
@@ -37,11 +40,12 @@ export function useGameAudio(inWorld: GameState | null, ending: boolean): void {
     getAudioStore()
     const unlock = () => getAudio().unlock()
     const opts = { capture: true }
-    window.addEventListener('pointerdown', unlock, opts)
-    window.addEventListener('keydown', unlock, opts)
+    // Browsers allow sound only after a real gesture, and a finger press (pointerdown)
+    // is not one on phones: the tap's end and the click are. Every gesture also
+    // resumes audio the browser has suspended (a phone call, a locked screen).
+    for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, opts)
     return () => {
-      window.removeEventListener('pointerdown', unlock, opts)
-      window.removeEventListener('keydown', unlock, opts)
+      for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock, opts)
     }
   }, [])
 
