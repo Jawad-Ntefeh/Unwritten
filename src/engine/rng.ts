@@ -28,6 +28,8 @@ export const STREAM_NAMES = [
   'destiny',
   'npc',
   'debug',
+  'origin',
+  'aging',
 ] as const
 export type StreamName = (typeof STREAM_NAMES)[number]
 export type RngStates = Partial<Record<StreamName, RngState>>

@@ -2,7 +2,7 @@ import { CHAPTER_PROFILES, chapterIndex } from './chapters'
 import { fateLuckPenalty, unwrittenWeight } from './destiny'
 import { injuryDef } from './injuries'
 import { rarityAtLeast, rarityIndex, rollRarity, type Rarity } from './rarity'
-import type { Rng, RngStreams } from './rng'
+import { RngStreams, type Rng } from './rng'
 import {
   CORE_STATS,
   type Character,
@@ -14,6 +14,7 @@ import {
   type SkillDef,
   type SkillState,
   type StatProgress,
+  type OriginDef,
   type TalentDef,
   type TitleCondition,
   type TitleDef,
@@ -71,6 +72,26 @@ export class RuleError extends Error {
 
 // ---------------------------------------------------------------------------
 // Lookups
+
+export function originDef(world: WorldRules, id: string): OriginDef {
+  const def = world.origins.find((o) => o.id === id)
+  if (!def) throw new RuleError(`Unknown origin: ${id}`)
+  return def
+}
+
+/** The origin a seed gives in a world: the same roll createRun makes. */
+export function rollOrigin(world: WorldRules, streams: RngStreams): OriginDef {
+  const options = world.origins
+    .filter((o) => o.weight > 0)
+    .map((o) => ({ value: o, weight: o.weight }))
+  if (options.length === 0) throw new RuleError('World has no origins')
+  return streams.get('origin').weighted(options)
+}
+
+/** Preview of the origin a new life would get with this seed (for the world choice). */
+export function previewOrigin(world: WorldRules, seed: string): OriginDef {
+  return rollOrigin(world, new RngStreams(seed))
+}
 
 export function talentDef(world: WorldRules, id: string): TalentDef {
   const def = world.talents.find((t) => t.id === id)
@@ -130,6 +151,7 @@ export function createCharacter(world: WorldRules, streams: RngStreams) {
     stats,
     worldStats,
     talentId: talent.id,
+    originId: rollOrigin(world, streams).id,
     skills: [],
     titles: [],
     awakened: false,
@@ -142,10 +164,11 @@ export function createCharacter(world: WorldRules, streams: RngStreams) {
 // ---------------------------------------------------------------------------
 // Derived values
 
-/** Talent and title modifiers currently in effect. */
+/** Origin, talent and title modifiers currently in effect. */
 export function activeModifiers(state: GameState): Modifiers[] {
   const { world, character } = state
   return [
+    originDef(world, character.originId).modifiers,
     talentDef(world, character.talentId).modifiers,
     ...character.titles.map((t) => titleDef(world, t.defId).modifiers),
   ]

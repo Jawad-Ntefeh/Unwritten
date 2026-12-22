@@ -1,0 +1,136 @@
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  border-radius: 4px;
+  background: rgba(8, 16, 24, 0.82);
+}
+
+.where {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.bars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.bar {
+  position: relative;
+  width: 130px;
+  height: 1.3rem;
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.barFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  opacity: 0.55;
+}
+
+.hp {
+  background: #e04a5a;
+}
+
+.stamina {
+  background: #3fcf7a;
+}
+
+.focus {
+  background: #4a8ee0;
+}
+
+.barLabel {
+  position: relative;
+  z-index: 1;
+  display: block;
+  padding: 0 0.4rem;
+  font-size: 0.72rem;
+  line-height: 1.3rem;
+  color: #f2fbff;
+  white-space: nowrap;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(320px, 400px);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.paneBar {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  }
+  .status {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+/* Phones: one pane at a time, switched by a bar at the bottom. */
+@media (max-width: 720px) {
+  .screen {
+    padding: 0.5rem 0.5rem 3.5rem;
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pane {
+    display: none;
+  }
+  .showStory .story,
+  .showAct .act,
+  .showStatus .status {
+    display: flex;
+  }
+  .bar {
+    width: auto;
+    flex: 1 1 90px;
+  }
+  .bars {
+    width: 100%;
+  }
+  .paneBar {
+    display: flex;
+    justify-content: space-around;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 5;
+    padding: 0.25rem 0;
+    background: rgba(5, 8, 12, 0.95);
+    border-top: 1px solid rgba(0, 229, 255, 0.3);
+  }
+}

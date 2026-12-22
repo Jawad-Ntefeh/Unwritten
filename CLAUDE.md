@@ -68,7 +68,7 @@ and storage names are prefixed with 'unwritten'.
 1 Engine core | 2 Character and rarity | 3 World and navigation | 4 Combat |
 5 Gathering, study, crafting | 6 Destiny | 7 Story AI | 8 Full run loop |
 9 Art AI and System UI | 10 Balance tools
-Current phase: 7 (Story AI done). Update this line at the end of every phase.
+Current phase: 8 (full run loop done). Update this line at the end of every phase.
 
 ## Conventions
 - Content is data-driven: typed objects in src/content. Genre templates live in
@@ -83,6 +83,8 @@ Current phase: 7 (Story AI done). Update this line at the end of every phase.
 - Story AI text lives in src/ai and the 'narrative' IndexedDB table, never in GameState; the
   engine never waits for or reads it. Debug-panel log lines start with '[debug]' and are kept
   out of AI prompts.
+- Player screens live in src/ui (screens/ and game/) and show only what the player may know;
+  debug-only tools and the hidden-fate inspector stay in src/debug.
 - Tests of systems other than destiny use TEST_WORLD_UNFATED (no Fate Threads), because
   thread windows interrupt time skips.
 - Every phase adds unit tests for its engine code.

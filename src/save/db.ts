@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { NarrativeRecord } from '../ai/narrator'
-import type { Action, GameState } from '../engine'
+import { z } from 'zod'
+import { LifeRecordSchema, type Action, type GameState } from '../engine'
 
 /**
  * IndexedDB storage. IndexedDB is shared by every GitHub Pages project on the
@@ -19,12 +20,21 @@ export interface RunRecord {
   savedAt: number
 }
 
-/** Read-only memorial of finished lives (filled in Phase 8). */
-export interface BookOfLivesEntry {
-  id?: number
-  endedAt: number
-  [field: string]: unknown
-}
+/** Read-only memorial of finished lives. No gameplay effect. */
+export const BookEntrySchema = LifeRecordSchema.extend({
+  id: z.number().int().optional(),
+  endedAt: z.number(),
+  ending: z.object({
+    title: z.string(),
+    text: z.string(),
+    epitaph: z.string(),
+    /** Who wrote it: the Story AI, or the templated fallback. */
+    source: z.enum(['story-ai', 'templated']),
+  }),
+  /** Final portrait (Art AI, Phase 9); null until then. */
+  portrait: z.string().nullable(),
+})
+export type BookOfLivesEntry = z.infer<typeof BookEntrySchema>
 
 export class UnwrittenDB extends Dexie {
   runs!: Table<RunRecord, string>

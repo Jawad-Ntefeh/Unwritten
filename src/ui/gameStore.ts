@@ -4,6 +4,7 @@ import { TEST_WORLD } from '../content/testWorld'
 import {
   applyAction,
   createRun,
+  lifeRecord,
   OutdatedSaveError,
   type Action,
   type GameState,
@@ -11,7 +12,16 @@ import {
   type ScheduledEvent,
   type WorldRules,
 } from '../engine'
-import { deleteRun, getAppDb, loadRun, saveRun, type UnwrittenDB } from '../save'
+import {
+  closeLife,
+  deleteRun,
+  getAppDb,
+  listBook,
+  loadRun,
+  saveRun,
+  type BookOfLivesEntry,
+  type UnwrittenDB,
+} from '../save'
 
 /** 'outdated': a life saved by an older version; it can only be abandoned. */
 export type RunStatus = 'loading' | 'none' | 'active' | 'outdated' | 'error'
@@ -25,8 +35,13 @@ export interface GameStoreState {
   error: string | null
   lastEntries: LogEntry[]
   lastInterrupt: ScheduledEvent | null
+  /** The Book of Lives, newest first. Read-only memorial. */
+  book: BookOfLivesEntry[]
 
   init(): Promise<void>
+  loadBook(): Promise<void>
+  /** Writes the ended life into the Book of Lives and clears it, so a new life can begin. */
+  closeLife(ending: BookOfLivesEntry['ending']): Promise<boolean>
   /** `world` is a fixed world or a function building one from the run seed. */
   startRun(options?: {
     seed?: string
@@ -56,8 +71,42 @@ export function createGameStore(db: UnwrittenDB) {
     error: null,
     lastEntries: [],
     lastInterrupt: null,
+    book: [],
+
+    async loadBook() {
+      try {
+        set({ book: await listBook(db) })
+      } catch (err) {
+        set({ error: (err as Error).message })
+      }
+    },
+
+    async closeLife(ending) {
+      const { state, busy } = get()
+      if (busy || !state || state.life.alive) return false
+      set({ busy: true })
+      try {
+        await closeLife(db, { ...lifeRecord(state), endedAt: Date.now(), ending, portrait: null })
+        set({
+          status: 'none',
+          state: null,
+          history: [],
+          error: null,
+          lastEntries: [],
+          lastInterrupt: null,
+          book: await listBook(db),
+        })
+        return true
+      } catch (err) {
+        set({ error: (err as Error).message })
+        return false
+      } finally {
+        set({ busy: false })
+      }
+    },
 
     async init() {
+      void get().loadBook()
       try {
         const loaded = await loadRun(db)
         if (loaded) {

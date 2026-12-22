@@ -3,6 +3,7 @@ import { RngStreams } from './rng'
 import type {
   EnemyDef,
   ItemDef,
+  OriginDef,
   KnowledgeDef,
   RecipeDef,
   SkillDef,
@@ -59,6 +60,7 @@ export interface GenreTemplate {
   lifespanYears: [number, number]
   worldStats: WorldStatDef[]
   talents: TalentDef[]
+  origins: OriginDef[]
   skills: SkillDef[]
   titles: TitleDef[]
   skipEvents: SkipEventDef[]
@@ -292,6 +294,7 @@ export function generateWorld(template: GenreTemplate, seed: string): WorldRules
     lifespanYears: between(rng, template.lifespanYears),
     worldStats: structuredClone(template.worldStats),
     talents: structuredClone(template.talents),
+    origins: structuredClone(template.origins),
     skills: structuredClone(template.skills),
     titles: structuredClone(template.titles),
     skipEvents: structuredClone(template.skipEvents),

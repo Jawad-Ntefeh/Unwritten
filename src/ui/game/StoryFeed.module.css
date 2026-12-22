@@ -1,0 +1,69 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.scroller {
+  max-height: min(56vh, 640px);
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.day {
+  margin: 0.6rem 0 0.15rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5f8590;
+}
+
+.line {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #b9cfd6;
+}
+
+.passage {
+  margin: 0.4rem 0 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid rgba(0, 229, 255, 0.5);
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #eef7fa;
+  white-space: pre-line;
+}
+
+.highlight {
+  color: #9ff3ff;
+}
+
+.chapter {
+  color: #e6fbff;
+  font-weight: 600;
+}
+
+.fate {
+  color: #ffd36b;
+}
+
+.combat {
+  color: #d9b8b8;
+}
+
+.death {
+  color: #ff8f8f;
+  font-weight: 600;
+}
+
+.writing {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: #7fdcef;
+}

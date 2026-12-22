@@ -36,7 +36,7 @@ describe('createRun', () => {
     expect(toCalendarDate(s.clock, cal).year).toBe(TEST_WORLD.startYear)
     expect(s.clock).toBe(s.life.birthTime)
     expect(s.life.chapter).toBe('Childhood')
-    expect(s.log.map((e) => e.kind)).toEqual(['birth', 'talent'])
+    expect(s.log.map((e) => e.kind)).toEqual(['birth', 'birth', 'talent'])
     expect(createRun(options)).toEqual(s)
     expect(createRun({ ...options, seed: 'other' }).life.birthTime).not.toBe(s.life.birthTime)
   })
@@ -161,12 +161,13 @@ describe('fated events', () => {
 describe('aging and chapters', () => {
   it('moves through every chapter over a long life and logs each once', () => {
     let s = createRun(options)
-    const skips = Math.ceil((80 * minutesPerYear(cal)) / (40 * minutesPerSeason(cal)))
+    // Twilight begins at 68; old age can end a life from 72.
+    const skips = Math.ceil((70 * minutesPerYear(cal)) / (40 * minutesPerSeason(cal)))
     s = run(
       s,
       Array.from({ length: skips }, () => ({ type: 'skip', seasons: 40 }) as const),
     )
-    expect(ageInYears(s)).toBeGreaterThanOrEqual(80)
+    expect(ageInYears(s)).toBeGreaterThanOrEqual(70)
     expect(s.life.chapter).toBe('Twilight')
     const chapterLogs = s.log.filter((e) => e.kind === 'chapter').map((e) => e.text)
     expect(chapterLogs).toHaveLength(4)
