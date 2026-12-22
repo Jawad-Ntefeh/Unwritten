@@ -30,6 +30,31 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('recruit'), npcId: z.string().min(1) }),
   /** Scene speed: send a companion home. */
   z.object({ type: z.literal('dismiss'), npcId: z.string().min(1) }),
+  /** Daily speed: explore the current location in 4-hour blocks; danger may find you. */
+  z.object({ type: z.literal('explore'), hours: z.number().int() }),
+  /** Scene speed: use a consumable outside combat. */
+  z.object({ type: z.literal('useItem'), itemId: z.string().min(1) }),
+  /** Combat: attack with a skill (null = basic Strike). */
+  z.object({
+    type: z.literal('combat/attack'),
+    skillId: z.string().min(1).nullable(),
+    target: z.string().min(1),
+  }),
+  z.object({ type: z.literal('combat/item'), itemId: z.string().min(1) }),
+  z.object({ type: z.literal('combat/defend') }),
+  z.object({ type: z.literal('combat/flee') }),
+  z.object({ type: z.literal('combat/talk') }),
+  z.object({ type: z.literal('combat/observe') }),
+  /** Developer tool: start a fight with a given enemy. */
+  z.object({ type: z.literal('debug/fight'), enemyId: z.string().min(1) }),
+  /** Developer tool: add items to the inventory. */
+  z.object({
+    type: z.literal('debug/give'),
+    itemId: z.string().min(1),
+    qty: z.number().int().min(1).max(99),
+  }),
+  /** Developer tool: set current HP. */
+  z.object({ type: z.literal('debug/setHp'), hp: z.number().int().min(1) }),
   /** Developer tool: change reputation with a faction. */
   z.object({
     type: z.literal('debug/reputation'),

@@ -18,7 +18,7 @@ import {
  */
 
 /** Bump whenever GameState changes shape. Older saves cannot be continued. */
-export const SAVE_SCHEMA_VERSION = 3
+export const SAVE_SCHEMA_VERSION = 4
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 export const RngStateSchema = z.tuple([uint32, uint32, uint32, uint32])
@@ -74,6 +74,23 @@ export const TalentDefSchema = z.object({
 })
 export type TalentDef = z.infer<typeof TalentDefSchema>
 
+/** Passive combat effects a skill can grant. */
+export const COMBAT_PASSIVES = ['lastStand', 'beastSpeech', 'keenEye'] as const
+
+/** How a skill works in combat. Tags combine into combos and meet enemy weaknesses. */
+export const SkillCombatSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('attack'),
+    tags: z.array(z.string().min(1)).min(1),
+    power: z.number().int().min(1),
+    scaling: CoreStatSchema,
+    stamina: z.number().int().min(0),
+    focus: z.number().int().min(0),
+  }),
+  z.object({ kind: z.literal('passive'), effect: z.enum(COMBAT_PASSIVES) }),
+])
+export type SkillCombat = z.infer<typeof SkillCombatSchema>
+
 export const SkillDefSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -93,8 +110,67 @@ export const SkillDefSchema = z.object({
       requires: z.object({ stat: CoreStatSchema, min: z.number().int() }).optional(),
     }),
   ),
+  combat: SkillCombatSchema.optional(),
 })
 export type SkillDef = z.infer<typeof SkillDefSchema>
+
+export const ItemDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  rarity: RaritySchema,
+  kind: z.enum(['consumable', 'material']),
+  description: z.string(),
+  /** Consumable effects. */
+  effect: z
+    .object({
+      heal: z.number().int().min(0).optional(),
+      stamina: z.number().int().min(0).optional(),
+      focus: z.number().int().min(0).optional(),
+      /** Heals every injury that is not permanent. */
+      cureInjuries: z.boolean().optional(),
+      /** Used up automatically at death: you survive with this percent of max HP. */
+      revivePercent: z.number().int().min(1).max(100).optional(),
+    })
+    .optional(),
+})
+export type ItemDef = z.infer<typeof ItemDefSchema>
+
+export const EnemyDefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string(),
+  /** 1-10; an enemy appears where danger is at least tier - 1. Never scaled to the player. */
+  tier: z.number().int().min(1).max(10),
+  hp: z.number().int().min(1),
+  attack: z.number().int().min(0),
+  defense: z.number().int().min(0),
+  agility: z.number().int().min(0),
+  tags: z.array(z.string()),
+  weak: z.array(z.string()),
+  resist: z.array(z.string()),
+  /** Can be talked down; `resolve` is how hard that is. */
+  talkable: z.boolean(),
+  resolve: z.number().int().min(0),
+  special: z
+    .object({
+      name: z.string().min(1),
+      power: z.number().int().min(0),
+      chance: z.number().int().min(0).max(100),
+    })
+    .optional(),
+  /** Percent chance to drop loot; the rarity is rolled on the loot table. */
+  dropChance: z.number().int().min(0).max(100),
+  drops: z.array(z.string()),
+})
+export type EnemyDef = z.infer<typeof EnemyDefSchema>
+
+/** Two tags used on consecutive turns form a combo. Order does not matter. */
+export const TagComboSchema = z.object({
+  a: z.string().min(1),
+  b: z.string().min(1),
+  name: z.string().min(1),
+})
+export type TagCombo = z.infer<typeof TagComboSchema>
 
 export const TitleConditionSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -157,6 +233,11 @@ export const WorldRulesSchema = z.object({
   factions: z.array(FactionSchema).min(3).max(6),
   resources: z.array(ResourceDefSchema),
   travelEvents: z.array(TravelEventDefSchema),
+  items: z.array(ItemDefSchema),
+  enemies: z.array(EnemyDefSchema),
+  combos: z.array(TagComboSchema),
+  /** Items the player starts with. */
+  startingItems: z.array(z.object({ itemId: z.string().min(1), qty: z.number().int().min(1) })),
   /** Where the player is born. */
   startLocationId: z.string().min(1),
   /** Whether NPCs can be recruited as companions in this world. */
@@ -203,6 +284,20 @@ export const CharacterSchema = z.object({
   skills: z.array(SkillStateSchema),
   titles: z.array(z.object({ defId: z.string().min(1), acquiredAt: z.number().int() })),
   awakened: z.boolean(),
+  /** Current HP, Stamina and Focus (maximums are derived from stats). */
+  pools: z.object({
+    hp: z.number().int().min(0),
+    stamina: z.number().int().min(0),
+    focus: z.number().int().min(0),
+  }),
+  injuries: z.array(
+    z.object({
+      id: z.string().min(1),
+      at: z.number().int(),
+      /** null = permanent. */
+      healsAt: z.number().int().nullable(),
+    }),
+  ),
 })
 export type Character = z.infer<typeof CharacterSchema>
 
@@ -222,6 +317,10 @@ export const LOG_KINDS = [
   'travel',
   'discovery',
   'npc',
+  'combat',
+  'loot',
+  'injury',
+  'death',
   'system',
 ] as const
 export const LogEntrySchema = z.object({
@@ -231,6 +330,29 @@ export const LogEntrySchema = z.object({
   text: z.string(),
 })
 export type LogEntry = z.infer<typeof LogEntrySchema>
+
+export const CombatEnemySchema = z.object({
+  uid: z.string().min(1),
+  defId: z.string().min(1),
+  name: z.string().min(1),
+  hp: z.number().int(),
+  maxHp: z.number().int().min(1),
+})
+
+export const CombatStateSchema = z.object({
+  enemies: z.array(CombatEnemySchema).min(1),
+  round: z.number().int().min(1),
+  /** Tags of the player's previous action, for combos. */
+  lastTags: z.array(z.string()),
+  defending: z.boolean(),
+  /** Whether the player has observed the enemies (shows weaknesses). */
+  observed: z.boolean(),
+  /** A last-stand skill can save you once per fight. */
+  lastStandUsed: z.boolean(),
+  origin: z.enum(['travel', 'explore', 'debug']),
+  locationId: z.string().min(1),
+})
+export type CombatState = z.infer<typeof CombatStateSchema>
 
 export const GameStateSchema = z.object({
   schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
@@ -244,6 +366,8 @@ export const GameStateSchema = z.object({
     birthTime: z.number().int().min(0),
     chapter: LifeChapterSchema,
     alive: z.boolean(),
+    deathTime: z.number().int().nullable(),
+    causeOfDeath: z.string().nullable(),
   }),
   character: CharacterSchema,
   /** Soft pity counters: rolls in a row below Epic, per roll category. */
@@ -267,6 +391,9 @@ export const GameStateSchema = z.object({
   reputation: z.record(z.string(), z.number().int().min(-100).max(100)),
   /** NPC ids travelling with the player. */
   companions: z.array(z.string()),
+  inventory: z.array(z.object({ itemId: z.string().min(1), qty: z.number().int().min(1) })),
+  /** The fight in progress, if any. While set, only combat actions are allowed. */
+  combat: CombatStateSchema.nullable(),
   /** Pending events, kept sorted by (at, id). */
   scheduled: z.array(ScheduledEventSchema),
   nextEventId: z.number().int().min(0),

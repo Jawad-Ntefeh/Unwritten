@@ -3,6 +3,7 @@ import {
   derivedStats,
   effectiveStat,
   effectiveWorldStat,
+  injuryDef,
   PHYSICAL_STATS,
   skillDef,
   skillXpToNext,
@@ -58,15 +59,21 @@ export function StatusWindow({ state }: { state: GameState }) {
           <tbody>
             <tr>
               <th>HP</th>
-              <td className={styles.value}>{derived.maxHp}</td>
+              <td className={styles.value}>
+                {character.pools.hp}/{derived.maxHp}
+              </td>
             </tr>
             <tr>
               <th>Stamina</th>
-              <td className={styles.value}>{derived.maxStamina}</td>
+              <td className={styles.value}>
+                {character.pools.stamina}/{derived.maxStamina}
+              </td>
             </tr>
             <tr>
               <th>Focus</th>
-              <td className={styles.value}>{derived.maxFocus}</td>
+              <td className={styles.value}>
+                {character.pools.focus}/{derived.maxFocus}
+              </td>
             </tr>
             {world.worldStats.map((ws) => (
               <tr key={ws.id} title={ws.description}>
@@ -77,6 +84,28 @@ export function StatusWindow({ state }: { state: GameState }) {
           </tbody>
         </table>
       </div>
+
+      {character.injuries.length > 0 && (
+        <>
+          <h3 className={styles.heading}>Injuries</h3>
+          <ul className={styles.list}>
+            {character.injuries.map((i) => {
+              const def = injuryDef(i.id)
+              const effects = Object.entries(def.stats)
+                .map(([stat, n]) => `${stat} ${n}`)
+                .join(', ')
+              return (
+                <li key={i.id}>
+                  {def.name}{' '}
+                  <span className={styles.dim}>
+                    {effects} · {i.healsAt === null ? 'permanent' : 'healing'}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
 
       <h3 className={styles.heading}>Skills</h3>
       {character.skills.length === 0 ? (

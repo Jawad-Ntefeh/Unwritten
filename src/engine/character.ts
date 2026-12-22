@@ -1,4 +1,5 @@
 import { CHAPTER_PROFILES, chapterIndex } from './chapters'
+import { injuryDef } from './injuries'
 import { rarityAtLeast, rarityIndex, rollRarity, type Rarity } from './rarity'
 import type { Rng, RngStreams } from './rng'
 import {
@@ -131,6 +132,8 @@ export function createCharacter(world: WorldRules, streams: RngStreams) {
     skills: [],
     titles: [],
     awakened: false,
+    pools: { hp: 0, stamina: 0, focus: 0 },
+    injuries: [],
   }
   return { character, talent }
 }
@@ -148,7 +151,12 @@ export function activeModifiers(state: GameState): Modifiers[] {
 }
 
 function flatBonus(state: GameState, stat: CoreStat): number {
-  return activeModifiers(state).reduce((sum, m) => sum + (m.stats?.[stat] ?? 0), 0)
+  const mods = activeModifiers(state).reduce((sum, m) => sum + (m.stats?.[stat] ?? 0), 0)
+  const injuries = state.character.injuries.reduce(
+    (sum, i) => sum + (injuryDef(i.id).stats[stat] ?? 0),
+    0,
+  )
+  return mods + injuries
 }
 
 /** Stat as used by every rule: base + trained + bonuses, scaled by age for physical stats. */
@@ -290,7 +298,7 @@ export function practiceSkill(ctx: StepContext, defId: string, minutes: number):
   addSkillXp(ctx, skill, xp)
 }
 
-function addSkillXp(ctx: StepContext, skill: SkillState, xp: number): void {
+export function addSkillXp(ctx: StepContext, skill: SkillState, xp: number): void {
   let def = skillDef(ctx.state.world, skill.defId)
   if (skill.level >= def.maxLevel) return
   skill.xp += xp
@@ -383,4 +391,12 @@ export function evaluateTitles(ctx: StepContext): void {
     noteFind(ctx, def.rarity, `Title: ${def.name}`)
     ctx.log('title', `[TITLE] Earned: ${def.name} [${def.rarity}]. ${def.description}`)
   }
+}
+
+/** True if any known skill grants this combat passive. */
+export function hasPassive(state: GameState, effect: string): boolean {
+  return state.character.skills.some((s) => {
+    const c = skillDef(state.world, s.defId).combat
+    return c?.kind === 'passive' && c.effect === effect
+  })
 }
