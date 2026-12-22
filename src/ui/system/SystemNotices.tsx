@@ -5,9 +5,10 @@ import { FateContext, fateLevel } from './fate/fate'
 import { useReducedMotion } from '../theme/display'
 import { GlitchText } from './fate/GlitchText'
 import { RISE_MS } from './motion'
-import { systemNotices, type Notice } from './notices'
+import { chimeFor, systemNotices, type Notice } from './notices'
 import { Pips, RarityText } from './RarityText'
 import { Reveal } from './Reveal'
+import { sfx } from '../useGameAudio'
 import { fxPreview, useFxPreview } from './fxPreview'
 import styles from './SystemNotices.module.css'
 
@@ -69,7 +70,10 @@ export function SystemNotices() {
         [...list, ...toasts.map((n, i) => ({ ...n, static: withStatic && i === 0 }))].slice(-5),
       )
       if (big.length) setReveals((list) => [...list, ...big])
+      if (toasts.length && withStatic) sfx({ type: 'fate', stage: 'Omens' })
     }, 0)
+    // The notification chime (a Rare find has its own, brighter one; an Uncommon a soft tick).
+    if (toasts.length) later(() => sfx(chimeFor(toasts)), withStatic ? STATIC_MS : 0)
     for (const n of toasts) {
       if (withStatic) {
         later(

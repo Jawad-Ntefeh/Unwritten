@@ -13,6 +13,8 @@ import { ArtSettingsWindow } from './ArtSettings'
 import { SystemNotices } from './system/SystemNotices'
 import { getArtStore } from './artStore'
 import { DisplaySettingsWindow } from './DisplaySettings'
+import { AudioSettingsWindow, VoiceSettingsWindow } from './AudioSettings'
+import { useGameAudio } from './useGameAudio'
 import { useApplyDisplay } from './theme/display'
 import { useGenreAccent } from './theme/useTheme'
 import c from './system/controls.module.css'
@@ -47,6 +49,8 @@ export function App() {
   useApplyDisplay()
   // The world on screen lends its accent; everywhere else the System's own shows.
   useGenreAccent((shown === 'game' || shown === 'ending') && state ? state.world.genre : null)
+  // Music, ambience, System sounds and narration follow the screen and the life.
+  useGameAudio((shown === 'game' || shown === 'ending') && state ? state : null, shown === 'ending')
 
   return (
     <>
@@ -65,8 +69,10 @@ export function App() {
             </button>
           </div>
           <DisplaySettingsWindow />
+          <AudioSettingsWindow />
           <StorySettingsWindow />
           <ArtSettingsWindow />
+          <VoiceSettingsWindow />
         </main>
       )}
       {(shown === 'game' || shown === 'ending') && <SystemNotices />}

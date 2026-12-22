@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ageInYears, derivedStats, formatDate, type GameState } from '../../engine'
+import { useAudio } from '../audioStore'
 import { useGame } from '../gameStore'
 import { RarityText } from '../system/RarityText'
 import { StatusWindow } from '../system/StatusWindow'
@@ -52,6 +53,23 @@ function Bar({
   )
 }
 
+/** The top bar's mute toggle (docs/ART_BIBLE.md, Audio, Controls). */
+function MuteButton() {
+  const muted = useAudio((s) => s.settings.muted)
+  const toggle = useAudio((s) => s.toggleMute)
+  return (
+    <button
+      className={c.icon}
+      aria-pressed={muted}
+      aria-label={muted ? 'Sound off. Turn sound on' : 'Sound on. Mute'}
+      title={muted ? 'Sound off' : 'Mute'}
+      onClick={toggle}
+    >
+      {muted ? 'SOUND OFF' : 'SOUND'}
+    </button>
+  )
+}
+
 function TopBar({ state, portrait }: { state: GameState; portrait: string | null }) {
   const max = derivedStats(state)
   const pools = state.character.pools
@@ -80,6 +98,7 @@ function TopBar({ state, portrait }: { state: GameState; portrait: string | null
         <Bar label="Stamina" value={pools.stamina} max={max.maxStamina} kind="stamina" />
         <Bar label="Focus" value={pools.focus} max={max.maxFocus} kind="focus" />
       </div>
+      <MuteButton />
     </header>
   )
 }

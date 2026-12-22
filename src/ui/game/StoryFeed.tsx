@@ -4,6 +4,8 @@ import { useStory } from '../storyStore'
 import { Pips, RarityText } from '../system/RarityText'
 import c from '../system/controls.module.css'
 import { logParts } from './logLine'
+import { ReadAloud } from './ReadAloud'
+import { logItems, passageItem } from '../../audio'
 import styles from './StoryFeed.module.css'
 
 const PAGE = 80
@@ -106,8 +108,14 @@ export function StoryFeed({ state }: { state: GameState }) {
               {showDay && <div className={styles.day}>{day}</div>}
               <p className={`${styles.line} ${KIND_CLASS[e.kind] ?? ''}`}>
                 <Line text={e.text} />
+                {!passage && <ReadAloud item={logItems([e])[0] ?? null} />}
               </p>
-              {passage && <p className={styles.passage}>{passage.data.text}</p>}
+              {passage && (
+                <p className={styles.passage}>
+                  {passage.data.text}
+                  <ReadAloud item={passageItem(passage.id, passage.data.text)} />
+                </p>
+              )}
             </div>
           )
         })}

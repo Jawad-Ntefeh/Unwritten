@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import type { ArtRecord } from '../ai/art/director'
 import { ImageUrlSchema } from '../ai/art/types'
 import type { NarrativeRecord } from '../ai/narrator'
+import type { VoiceRecord } from '../ai/voice/types'
 import { z } from 'zod'
 import { LifeRecordSchema, type Action, type GameState } from '../engine'
 
@@ -45,6 +46,8 @@ export class UnwrittenDB extends Dexie {
   narrative!: Table<NarrativeRecord, string>
   /** Art AI pictures, kept beside the save and never inside GameState. */
   art!: Table<ArtRecord, string>
+  /** Voice AI recordings of story passages, so each is paid for once. Never in GameState. */
+  voice!: Table<VoiceRecord, string>
 
   constructor(name: string = DB_NAME) {
     super(name)
@@ -62,6 +65,13 @@ export class UnwrittenDB extends Dexie {
       bookOfLives: '++id, endedAt',
       narrative: 'id, runId',
       art: 'id, runId',
+    })
+    this.version(4).stores({
+      runs: 'id',
+      bookOfLives: '++id, endedAt',
+      narrative: 'id, runId',
+      art: 'id, runId',
+      voice: 'id, runId',
     })
   }
 }
