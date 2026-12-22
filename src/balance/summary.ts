@@ -1,4 +1,4 @@
-import { RARITIES, type EndingType, type Rarity } from '../engine'
+import { RARITIES, type EndingType, type Rarity, type ThreadState } from '../engine'
 import type { LifeSample } from './simulate'
 
 /** Numbers that sum up a batch of simulated lives. */
@@ -52,6 +52,9 @@ export interface BatchSummary {
   threadsFulfilledRate: number
   threadsBentRate: number
   threadsSeveredRate: number
+  threadsFadedRate: number
+  /** Per thread: how often it was woven, and how it ended. */
+  byThread: Record<string, Partial<Record<ThreadState, number>> & { woven: number }>
   unwrittenRate: number
   rarestFind: Partial<Record<Rarity | 'none', number>>
   talentRarity: Partial<Record<Rarity, number>>
@@ -64,6 +67,19 @@ export interface BatchSummary {
   fleeRate: number
   actions: Spread
   refusedRate: number
+}
+
+function threadBreakdown(samples: readonly LifeSample[]): BatchSummary['byThread'] {
+  const out: BatchSummary['byThread'] = {}
+  for (const sample of samples) {
+    for (const pair of sample.threadStates.split(' ').filter(Boolean)) {
+      const [id, st] = pair.split(':') as [string, ThreadState]
+      const row = (out[id] ??= { woven: 0 })
+      row.woven += 1
+      row[st] = (row[st] ?? 0) + 1
+    }
+  }
+  return out
 }
 
 export function summarize(samples: readonly LifeSample[]): BatchSummary {
@@ -98,6 +114,11 @@ export function summarize(samples: readonly LifeSample[]): BatchSummary {
       sum((x) => x.severed),
       threads,
     ),
+    threadsFadedRate: percent(
+      sum((x) => x.faded),
+      threads,
+    ),
+    byThread: threadBreakdown(samples),
     unwrittenRate: percent(samples.filter((x) => x.unwritten).length, n),
     rarestFind: histogram(samples.map((x) => x.rarestFind ?? 'none')),
     talentRarity: histogram(samples.map((x) => x.talentRarity)),

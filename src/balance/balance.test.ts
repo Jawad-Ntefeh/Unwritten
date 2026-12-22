@@ -104,7 +104,7 @@ describe('summaries', () => {
       policy: 'drifter',
       stance: 'follow',
     })
-    const results = checkTargets(summarize(batch), 'drifter')
+    const results = checkTargets(summarize(batch), 'drifter', 'follow')
     const ids = results.map((r) => r.id)
     expect(ids).toContain('lives-end')
     expect(ids).toContain('life-length')

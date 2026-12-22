@@ -18,7 +18,15 @@ import {
  */
 
 /** Bump whenever GameState changes shape. Older saves cannot be continued. */
-export const SAVE_SCHEMA_VERSION = 7
+/**
+ * Pending until resolved. Fulfilled: met inside its window; Bent: met early.
+ * Severed: refused (or cut when the player becomes Unwritten). Faded: its
+ * window closed unmet; time ran out rather than the player turning away.
+ */
+export const THREAD_STATES = ['Pending', 'Fulfilled', 'Bent', 'Severed', 'Faded'] as const
+export type ThreadState = (typeof THREAD_STATES)[number]
+
+export const SAVE_SCHEMA_VERSION = 8
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 export const RngStateSchema = z.tuple([uint32, uint32, uint32, uint32])
@@ -532,7 +540,7 @@ export const GameStateSchema = z.object({
     threads: z.array(
       z.object({
         defId: z.string().min(1),
-        state: z.enum(['Pending', 'Fulfilled', 'Bent', 'Severed']),
+        state: z.enum(THREAD_STATES),
         discovered: z.boolean(),
         opensAt: z.number().int(),
         closesAt: z.number().int(),

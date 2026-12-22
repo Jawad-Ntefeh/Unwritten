@@ -1,5 +1,5 @@
 import type { BatchSummary } from './summary'
-import type { Policy } from './bots'
+import type { FateStance, Policy } from './bots'
 
 /**
  * Design targets for a batch of lives. They come from the game's own rules
@@ -21,6 +21,8 @@ interface Target {
   label: string
   /** Only checked for these bots (all when absent). */
   policies?: readonly Policy[]
+  /** Only checked when the bots answer fate this way (all when absent). */
+  stances?: readonly FateStance[]
   /** Smallest batch where the check means anything. */
   minLives: number
   check(s: BatchSummary): { ok: boolean; detail: string }
@@ -68,18 +70,21 @@ export const TARGETS: readonly Target[] = [
   },
   {
     id: 'destiny-reachable',
-    label: 'An active life fulfils at least 1 in 5 threads',
+    label: 'An active life that follows fate fulfils at least 1 in 5 threads',
     policies: ['adventurer', 'scholar'],
+    stances: ['follow'],
     minLives: 10,
     check: (s) => ({
       ok: s.threadsFulfilledRate >= 20,
-      detail: `${s.threadsFulfilledRate}% fulfilled, ${s.threadsBentRate}% bent, ${s.threadsSeveredRate}% severed`,
+      detail: `${s.threadsFulfilledRate}% fulfilled, ${s.threadsBentRate}% bent, ${s.threadsSeveredRate}% severed, ${s.threadsFadedRate}% faded`,
     }),
   },
   {
     id: 'endings-vary',
-    label: 'No single ending takes more than 80% of active lives',
+    // The ending follows how fate is answered, so only a mixed life should show variety.
+    label: 'No single ending takes more than 80% of active lives that answer fate at random',
     policies: ['adventurer', 'scholar'],
+    stances: ['random'],
     minLives: 10,
     check: (s) => {
       const [top, n] = Object.entries(s.endings).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0] ?? [
@@ -89,6 +94,42 @@ export const TARGETS: readonly Target[] = [
       const p = share(s, n)
       return { ok: p <= 80, detail: `${top} in ${p}%` }
     },
+  },
+  {
+    id: 'fulfilled-reachable',
+    label: 'An active life that follows fate is often Fulfilled (≥ 33%)',
+    policies: ['adventurer', 'scholar'],
+    stances: ['follow'],
+    minLives: 10,
+    check: (s) => {
+      const p = share(s, s.endings.Fulfilled)
+      return { ok: p >= 33, detail: `Fulfilled in ${p}%` }
+    },
+  },
+  {
+    id: 'broken-means-refused',
+    label: 'A life that follows fate is rarely Broken (≤ 10%)',
+    stances: ['follow'],
+    minLives: 10,
+    check: (s) => {
+      const p = share(s, s.endings.Broken)
+      return { ok: p <= 10, detail: `Broken in ${p}%` }
+    },
+  },
+  {
+    id: 'unwritten-by-defiance',
+    label: 'Defying fate at every turn can make an active life Unwritten (≥ 20%)',
+    policies: ['adventurer', 'scholar'],
+    stances: ['defy'],
+    minLives: 10,
+    check: (s) => ({ ok: s.unwrittenRate >= 20, detail: `${s.unwrittenRate}% became Unwritten` }),
+  },
+  {
+    id: 'unwritten-rare',
+    label: 'A life that does not defy fate is almost never Unwritten (≤ 5%)',
+    stances: ['follow', 'random'],
+    minLives: 10,
+    check: (s) => ({ ok: s.unwrittenRate <= 5, detail: `${s.unwrittenRate}% became Unwritten` }),
   },
   {
     id: 'mythic-rare',
@@ -108,8 +149,15 @@ export const TARGETS: readonly Target[] = [
 ]
 
 /** Checks a batch against the targets that apply to its bot and size. */
-export function checkTargets(summary: BatchSummary, policy: Policy): TargetResult[] {
+export function checkTargets(
+  summary: BatchSummary,
+  policy: Policy,
+  stance: FateStance,
+): TargetResult[] {
   return TARGETS.filter(
-    (t) => (!t.policies || t.policies.includes(policy)) && summary.lives >= t.minLives,
+    (t) =>
+      (!t.policies || t.policies.includes(policy)) &&
+      (!t.stances || t.stances.includes(stance)) &&
+      summary.lives >= t.minLives,
   ).map((t) => ({ id: t.id, label: t.label, ...t.check(summary) }))
 }

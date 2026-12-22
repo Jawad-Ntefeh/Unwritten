@@ -258,3 +258,27 @@
   text-align: right;
   color: #7fa9b5;
 }
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.table th,
+.table td {
+  padding: 0.15rem 0.3rem;
+  text-align: right;
+  border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+}
+
+.table th:first-child,
+.table td:first-child {
+  text-align: left;
+}
+
+.table th {
+  color: #7fa9b5;
+  font-weight: normal;
+}

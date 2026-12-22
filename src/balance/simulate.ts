@@ -40,7 +40,10 @@ export interface LifeSample {
   fulfilled: number
   bent: number
   severed: number
+  faded: number
   pending: number
+  /** How each woven thread ended, as 'thread-id:State' joined by spaces. */
+  threadStates: string
   unwritten: boolean
   rarestFind: Rarity | null
   skills: number
@@ -121,7 +124,9 @@ export function simulateLife(options: LifeOptions): LifeSample {
     fulfilled: outcome.fulfilled,
     bent: outcome.bent,
     severed: outcome.severed,
+    faded: outcome.faded,
     pending: outcome.pending,
+    threadStates: state.destiny.threads.map((t) => `${t.defId}:${t.state}`).join(' '),
     unwritten: state.destiny.unwritten,
     rarestFind: state.rarestFind?.rarity ?? null,
     skills: state.character.skills.length,

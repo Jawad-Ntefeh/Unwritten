@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { originDef, talentDef } from './character'
 import { destinyOutcome, journal } from './destiny'
 import { ageInYears } from './engine'
-import { RaritySchema, type GameState } from './state'
+import { RaritySchema, THREAD_STATES, type GameState } from './state'
 import { formatDate } from './time'
 
 /**
@@ -22,9 +22,7 @@ export const LifeRecordSchema = z.object({
   causeOfDeath: z.string(),
   endingType: z.enum(['Fulfilled', 'Bent', 'Broken', 'Unwritten', 'Unfinished']),
   /** Threads the player came to know, with how they ended. */
-  threads: z.array(
-    z.object({ title: z.string(), state: z.enum(['Pending', 'Fulfilled', 'Bent', 'Severed']) }),
-  ),
+  threads: z.array(z.object({ title: z.string(), state: z.enum(THREAD_STATES) })),
   /** Threads that were woven but never found. */
   unfoundThreads: z.number().int().min(0),
   rarestFind: z.object({ rarity: RaritySchema, label: z.string() }).nullable(),

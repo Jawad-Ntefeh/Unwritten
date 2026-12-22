@@ -155,7 +155,7 @@ const ENDING_SHAPES: Readonly<Record<EndingType, string>> = {
   Bent: 'They followed fate only part of the way, bending what they could not break.',
   Broken: 'They turned from fate again and again, until it let them go.',
   Unwritten: 'They broke every thread that bound them and wrote the rest of their life alone.',
-  Unfinished: 'They died with most of their fate still waiting for them.',
+  Unfinished: 'Most of their fate was never taken up: still waiting, or slipped past them.',
 }
 
 /** Plain words for the hidden defiance pattern. Unknown tags are left out. */

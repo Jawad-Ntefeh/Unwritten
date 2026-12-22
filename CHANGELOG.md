@@ -25,6 +25,17 @@
 - Guard-rail tests: simulated lives end within the promised span, the weakest enemy is easy
   and the strongest deadly, and birth talents follow the odds table.
 - docs/BALANCE.md: findings from the first sweep, and what the numbers suggest tuning.
+- Destiny tuning, from the sweep:
+  - A thread whose window closes unmet now Fades rather than being Severed, and counts as a
+    missed chance, not a refusal. Broken is kept for lives that refuse their threads.
+  - Every thread now offers a choice.
+  - Fate pressure stages start sooner, so a life that refuses most of its threads can become
+    Unwritten.
+  - "A Master's Path" needs skill level 5; "Fire and Hammer" has a longer window.
+  - Save schema 8: lives saved before this update are reported as outdated.
+- Balance bots that follow fate now work toward revealed threads. The [BALANCE] window shows a
+  per-thread table and the faded share, and the targets check endings for each way of
+  answering fate.
 
 ## Phase 9: Art AI and System UI
 

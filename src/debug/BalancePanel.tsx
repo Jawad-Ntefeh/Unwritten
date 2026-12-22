@@ -6,12 +6,14 @@ import {
   POLICY_INFO,
   RARITY_ORDER,
   samplesToCsv,
+  STANCE_INFO,
   STANCES,
   summarize,
   summarizeFights,
   UPBRINGINGS,
   type FateStance,
   type Policy,
+  type BatchSummary,
   type Spread,
   type Upbringing,
 } from '../balance'
@@ -59,6 +61,40 @@ function Bars({
   )
 }
 
+const THREAD_COLUMNS = ['Fulfilled', 'Bent', 'Severed', 'Faded', 'Pending'] as const
+
+/** How each thread ended across the batch, as shares of the lives it was woven into. */
+function ThreadTable({ rows }: { rows: BatchSummary['byThread'] }) {
+  const ids = Object.keys(rows).sort()
+  return (
+    <table className={styles.table}>
+      <thead>
+        <tr>
+          <th>Thread</th>
+          <th>Woven</th>
+          {THREAD_COLUMNS.map((c) => (
+            <th key={c}>{c}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {ids.map((id) => {
+          const row = rows[id]!
+          return (
+            <tr key={id}>
+              <td>{id}</td>
+              <td>{row.woven}</td>
+              {THREAD_COLUMNS.map((c) => (
+                <td key={c}>{Math.round(((row[c] ?? 0) * 100) / row.woven)}%</td>
+              ))}
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
 function Progress({
   done,
   total,
@@ -88,7 +124,7 @@ function LifeSimulator() {
   const job = useBalanceJob()
   const samples = job.reply?.type === 'lives-done' ? job.reply.samples : null
   const summary = useMemo(() => (samples ? summarize(samples) : null), [samples])
-  const targets = summary ? checkTargets(summary, policy) : []
+  const targets = summary ? checkTargets(summary, policy, stance) : []
   const count = Math.min(1000, Math.max(1, Math.floor(Number(lives) || 1)))
 
   return (
@@ -130,7 +166,10 @@ function LifeSimulator() {
           <input value={seed} onChange={(e) => setSeed(e.target.value)} size={10} />
         </label>
       </div>
-      <p className={styles.note}>{POLICY_INFO[policy]} Each life gets its own world.</p>
+      <p className={styles.note}>
+        {POLICY_INFO[policy]} {policy !== 'drifter' && STANCE_INFO[stance]} Each life gets its own
+        world.
+      </p>
       <div className={styles.buttons}>
         <button
           className={styles.button}
@@ -170,7 +209,7 @@ function LifeSimulator() {
             <dt>Threads</dt>
             <dd>
               {summary.threadsFulfilledRate}% fulfilled · {summary.threadsBentRate}% bent ·{' '}
-              {summary.threadsSeveredRate}% severed
+              {summary.threadsSeveredRate}% severed · {summary.threadsFadedRate}% faded
             </dd>
             <dt>Unwritten</dt>
             <dd>{summary.unwrittenRate}%</dd>
@@ -191,6 +230,8 @@ function LifeSimulator() {
               {fmt(summary.actions)}; refused {summary.refusedRate}%
             </dd>
           </dl>
+          <h3>Threads, one by one</h3>
+          <ThreadTable rows={summary.byThread} />
           <h3>Endings</h3>
           <Bars data={summary.endings} />
           <h3>Causes of death</h3>

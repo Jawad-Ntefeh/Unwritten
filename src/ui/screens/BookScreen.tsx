@@ -12,6 +12,7 @@ const THREAD_WORD = {
   Fulfilled: 'fulfilled',
   Bent: 'bent',
   Severed: 'severed',
+  Faded: 'slipped past',
 } as const
 
 /** The facts of one life, as the Book of Lives keeps them. */

@@ -227,13 +227,13 @@ describe('the narrator', () => {
 describe('prompts', () => {
   it('never send hidden numbers or mechanics', () => {
     let s = createRun({ runId: 'r', seed: 'hidden', world: TEST_WORLD })
-    s = act(s, { type: 'debug/defiance', amount: 47 })
+    s = act(s, { type: 'debug/defiance', amount: 37 })
     expect(s.destiny.stage).toBe('Correction')
     const dead = killed(s)
     const prompt = endingPrompt(dead, 'A short life.', dead.log.slice(-RAW_TAIL))
-    expect(prompt).not.toMatch(/defiance|Correction|Fracture|\b47\b/)
+    expect(prompt).not.toMatch(/defiance|Correction|Fracture|\b37\b/)
     const passage = passagePrompt(dead, null, [], dead.log.slice(-5))
-    expect(passage).not.toMatch(/defiance|\b47\b/)
+    expect(passage).not.toMatch(/defiance|\b37\b/)
   })
 
   it('describe the fate pattern in plain words', () => {

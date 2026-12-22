@@ -4,6 +4,7 @@ import { TEST_WORLD, TEST_WORLD_UNFATED } from '../content/testWorld'
 import type { Action } from './actions'
 import { effectiveStat } from './character'
 import {
+  DEFIANCE_LAPSED,
   destinyOutcome,
   fallbackEnding,
   journal,
@@ -14,7 +15,7 @@ import {
 } from './destiny'
 import { applyAction, createRun, replay } from './engine'
 import { rarityTable } from './rarity'
-import { parseGameState, type GameState, type WorldRules } from './state'
+import { parseGameState, type GameState, type ThreadState, type WorldRules } from './state'
 import { minutesPerYear } from './time'
 
 function act(state: GameState, ...actions: Action[]): GameState {
@@ -166,20 +167,20 @@ describe('resolving threads', () => {
     expect(thread(s, 'first-blade').choice).toBeNull()
   })
 
-  it('is Severed when its window closes unmet', () => {
+  it('Fades when its window closes unmet', () => {
     let s = toFirstWindow(born(worldWith('first-blade')))
     for (let i = 0; i < 4; i++) s = act(s, { type: 'skip', seasons: 20 })
     const t = thread(s, 'first-blade')
     expect(s.clock).toBeGreaterThan(t.closesAt)
-    expect(t.state).toBe('Severed')
+    expect(t.state).toBe('Faded')
     expect(s.destiny.pattern.neglect).toBe(1)
-    expect(s.destiny.defiance).toBe(8)
+    expect(s.destiny.defiance).toBe(DEFIANCE_LAPSED)
   })
 })
 
 describe('fate pressure', () => {
   it('stages follow defiance', () => {
-    expect([0, 14, 15, 35, 59, 60, 89, 90].map(stageFor)).toEqual([
+    expect([0, 11, 12, 28, 44, 45, 64, 65].map(stageFor)).toEqual([
       'None',
       'None',
       'Omens',
@@ -260,7 +261,7 @@ describe('fate pressure', () => {
 })
 
 describe('endings', () => {
-  function withStates(states: ('Pending' | 'Fulfilled' | 'Bent' | 'Severed')[]): GameState {
+  function withStates(states: ThreadState[]): GameState {
     const s = born(worldWith('first-blade', 'healers-hands', 'deep-places', 'kindred-road'))
     s.destiny.threads.forEach((t, i) => {
       t.state = states[i]!
@@ -282,6 +283,18 @@ describe('endings', () => {
     expect(destinyOutcome(withStates(['Pending', 'Pending', 'Fulfilled', 'Pending'])).type).toBe(
       'Unfinished',
     )
+  })
+
+  it('does not call a life Broken because time ran out', () => {
+    // Threads that faded are missed chances, not refusals.
+    expect(destinyOutcome(withStates(['Faded', 'Faded', 'Faded', 'Faded'])).type).toBe('Unfinished')
+    expect(destinyOutcome(withStates(['Faded', 'Faded', 'Fulfilled', 'Bent'])).type).toBe('Bent')
+    expect(destinyOutcome(withStates(['Fulfilled', 'Fulfilled', 'Faded', 'Faded'])).type).toBe(
+      'Fulfilled',
+    )
+    expect(destinyOutcome(withStates(['Severed', 'Severed', 'Faded', 'Faded'])).type).toBe('Broken')
+    const o = destinyOutcome(withStates(['Faded', 'Severed', 'Fulfilled', 'Pending']))
+    expect(o).toMatchObject({ faded: 1, severed: 1, fulfilled: 1, pending: 1 })
   })
 
   it('has a templated ending without the Story AI', () => {
