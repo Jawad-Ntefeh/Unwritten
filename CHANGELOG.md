@@ -1,5 +1,26 @@
 # Changelog
 
+## Update: Manga pacing
+
+- A life now plays as a manga: about 30 to 60 chapters instead of hundreds of small
+  actions. Each chapter opens on a scene with 3 or 4 big choices (train your body, study or
+  meditate, hunt, set out on a journey or spend time with someone), and the chosen one plays
+  out as a montage of a season to three years. Training and exploring are choices inside
+  scenes now, not a separate grind.
+- Gains come in bursts: a chapter ends on one [LEVEL UP] line for everything it earned, and
+  skill level-ups, awakenings and titles land together. Rarity odds are unchanged.
+- Hunts end in a fight, and the next hunt seeks danger to match the strongest foe beaten.
+  Fated events still interrupt a chapter, and Fate's questions now appear in the chapter
+  panel instead of the journal.
+- Arcs (Childhood, Youth, Prime, Decline, Twilight) and the chapter number in the top bar;
+  each chapter starts on a title card in the story, and the Story AI tells each one as a
+  passage.
+- Faster System windows: notices hold 1.5s, at most three per moment, and a new chapter
+  replaces them. Any tap or key finishes a reveal or the Severance; the next one closes it.
+- The Time tab is replaced by the Chapter tab; the Place, Grow, Craft and Items tabs still
+  offer the old step-by-step actions. A `saga` bot in the [BALANCE] window measures pacing.
+- Save version 10. Lives saved before this load and carry on from Chapter 1.
+
 ## Update: Audio pass
 
 - One AudioManager (src/audio) on the Web Audio API, with Master, Music, Ambience, System

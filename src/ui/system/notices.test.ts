@@ -61,10 +61,10 @@ describe('system notices', () => {
       e('skill', 'You learn Swordplay [Rare].'),
       e('skill', 'You learn Knitting [Common].'),
       e('skill', 'Swordplay reaches level 5.'),
-      e('chapter', 'A new chapter of your life begins: Youth.'),
+      e('chapter', 'A new arc of your life begins: Youth.'),
       e('gather', "You gather Dragon's Tongue [Rare]."),
     ]).map((n) => n.header)
-    expect(headers).toEqual(['SKILL ACQUIRED', 'LEVEL UP', 'NEW CHAPTER', 'RARE FIND'])
+    expect(headers).toEqual(['SKILL ACQUIRED', 'LEVEL UP', 'NEW ARC', 'RARE FIND'])
   })
 
   it('keep major notices when an action brings too many', () => {

@@ -26,7 +26,7 @@ import {
 export const THREAD_STATES = ['Pending', 'Fulfilled', 'Bent', 'Severed', 'Faded'] as const
 export type ThreadState = (typeof THREAD_STATES)[number]
 
-export const SAVE_SCHEMA_VERSION = 9
+export const SAVE_SCHEMA_VERSION = 10
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 export const RngStateSchema = z.tuple([uint32, uint32, uint32, uint32])
@@ -441,6 +441,8 @@ export const LOG_KINDS = [
   'event',
   'fated',
   'chapter',
+  /** A manga chapter of the life: "Chapter 12: The Hunt" (src/engine/saga.ts). */
+  'episode',
   'talent',
   'train',
   'skill',
@@ -582,6 +584,8 @@ export const GameStateSchema = z.object({
   log: z.array(LogEntrySchema),
   nextLogSeq: z.number().int().min(0),
   actionCount: z.number().int().min(0),
+  /** The life told as manga chapters (src/engine/saga.ts): how many have been told. */
+  saga: z.object({ episode: z.number().int().min(0) }),
 })
 export type GameState = z.infer<typeof GameStateSchema>
 

@@ -123,3 +123,16 @@
   color: var(--text);
   border-color: var(--edge);
 }
+
+/* A manga chapter's title card: "Chapter 12: The Hunt". */
+.episode {
+  margin-top: 1.4rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text);
+}

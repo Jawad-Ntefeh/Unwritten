@@ -79,6 +79,15 @@ import {
 } from './npcs'
 import { RngStreams } from './rng'
 import {
+  BOND_TALKS,
+  currentScene,
+  MONTAGE_HOURS_PER_DAY,
+  statSnapshot,
+  STUDY_HOURS_PER_SEASON,
+  years as sagaSpan,
+  type SceneOption,
+} from './saga'
+import {
   SAVE_SCHEMA_VERSION,
   type GameState,
   type LogEntry,
@@ -171,6 +180,7 @@ export function createRun({ runId, seed, world }: NewRunOptions): GameState {
     log: [],
     nextLogSeq: 0,
     actionCount: 0,
+    saga: { episode: 0 },
   }
   if (!world.locations.some((l) => l.id === world.startLocationId)) {
     throw new RangeError(`Start location ${world.startLocationId} does not exist`)
@@ -376,6 +386,14 @@ function runAction(step: Step, state: GameState, action: Action): void {
       step.log('system', `[debug] ${def.name} set to ${k.level}.`)
       break
     }
+    case 'saga/choose': {
+      const scene = currentScene(state)
+      if (!scene) throw new InvalidActionError('The story cannot move on right now.')
+      const option = scene.options.find((o) => o.id === action.optionId)
+      if (!option) throw new InvalidActionError('That choice is not part of this chapter.')
+      playChapter(step, scene.episode, option)
+      break
+    }
     case 'fate/choose': {
       requireChoice(state, action.threadId, action.optionId)
       step.advanceTo(step.state.clock + 1, false)
@@ -490,6 +508,123 @@ function runAction(step: Step, state: GameState, action: Action): void {
   }
 }
 
+/**
+ * Plays one manga chapter: its title, then the montage it chose (months or
+ * years of work in one go, by the same hour-by-hour rules as the other
+ * actions), then its climax: a journey's arrival, a hunt's fight, a bond's
+ * talks. A fated event or a fight on the way ends the chapter early.
+ */
+function playChapter(step: Step, episode: number, option: SceneOption): void {
+  const { state } = step
+  state.saga.episode = episode
+  step.log('episode', `Chapter ${episode}: ${option.title}`)
+  const before = statSnapshot(state)
+  const startClock = state.clock
+
+  // A journey or a hunt elsewhere starts on the road.
+  if (option.locationId && option.locationId !== state.location.current) {
+    const exit = requireTravel(state, option.locationId)
+    step.advanceTo(state.clock + exit.route.hours * MINUTES_PER_HOUR, false)
+    arrive(step, exit)
+    const danger = exit.route.danger
+    if (rollEncounter(step, exit.to, danger, danger * AMBUSH_PERCENT_PER_DANGER, 'travel')) return
+  }
+  if (option.kind === 'recruit') {
+    requireCanRecruit(state, option.npcId!)
+    step.advanceTo(state.clock + RECRUIT_MINUTES, false)
+    recruit(step, option.npcId!)
+    return
+  }
+
+  // The montage.
+  let trained = 0
+  let practised = 0
+  let studied = 0
+  const skill = option.skillId ? skillDef(state.world, option.skillId) : null
+  const done = montage(step, option, () => {
+    // Skill practice takes every other hour when there is a skill to practise.
+    if (skill && trained + practised > 0 && practised <= trained) {
+      const rest = payForHour(step.state, practicePool(skill.category), PRACTICE_POOL_COST_PERCENT)
+      if (rest === 0) practised += 1
+      return rest
+    }
+    if (option.fieldId) {
+      // Study is an hour with a teacher; it costs Focus like Mind training.
+      const hour = trainHour(step.state, { kind: 'core', stat: 'Mind' })
+      if (hour.rest === 0) studied += 1
+      return hour.rest
+    }
+    const stat = option.stats[trained % option.stats.length]
+    if (!stat) return 0
+    const hour = trainHour(step.state, { kind: 'core', stat })
+    if (hour.rest === 0) trained += 1
+    return hour.rest
+  })
+  if (skill && practised > 0) practiceSkill(step, skill.id, practised * MINUTES_PER_HOUR)
+  if (option.fieldId && studied > 0) {
+    // Teachers have only so much time: knowledge grows a few levels a chapter, not ten.
+    const hours = Math.min(studied, STUDY_HOURS_PER_SEASON * option.seasons)
+    const here = locationById(state.world, state.location.current)
+    study(step, here, option.fieldId, hours * MINUTES_PER_HOUR)
+  }
+  if (option.npcId && option.kind === 'bond') {
+    // Years pass in a bond chapter: the friend may have moved on, or died.
+    for (let i = 0; i < BOND_TALKS; i++) {
+      const npc = step.state.npcs.find((n) => n.id === option.npcId)
+      if (!npc?.alive || npc.locationId !== step.state.location.current) break
+      talk(step, option.npcId)
+    }
+  }
+  summarise(step, before, startClock)
+  if (!done || !step.state.life.alive) return
+
+  // The climax.
+  if (option.kind === 'hunt') {
+    const here = locationById(state.world, state.location.current)
+    if (!rollEncounter(step, here, here.danger, 100, 'explore')) {
+      step.log('travel', `You hunt through ${here.name}, but nothing answers.`)
+    }
+  }
+}
+
+/**
+ * The montage: day after day of up to MONTAGE_HOURS_PER_DAY hours of `work`
+ * for the option's seasons, with a life event rolled each season as in a time
+ * skip. Returns false when a fated event cut it short.
+ */
+function montage(step: Step, option: SceneOption, work: () => number): boolean {
+  if (option.seasons <= 0) return true
+  const cal = step.state.world.calendar
+  const end = step.state.clock + option.seasons * minutesPerSeason(cal)
+  const seasonLength = minutesPerSeason(cal)
+  let nextSeason = step.state.clock + seasonLength
+  while (step.state.clock < end) {
+    const dayEnd = Math.min(end, step.state.clock + MINUTES_PER_DAY)
+    effortHours(step, MONTAGE_HOURS_PER_DAY, work)
+    if (step.interruptedBy) return false
+    if (step.state.clock < dayEnd && step.advanceTo(dayEnd, true)) return false
+    if (step.state.clock >= nextSeason) {
+      nextSeason += seasonLength
+      step.lifeEvent()
+    }
+  }
+  return true
+}
+
+/** One line for the montage's gains: the manhwa "level up" panel. */
+function summarise(step: Step, before: Record<string, number>, from: number): void {
+  const after = statSnapshot(step.state)
+  const gains = Object.entries(after)
+    .map(([stat, v]) => ({ stat, d: v - (before[stat] ?? v) }))
+    .filter((g) => g.d > 0)
+    .map((g) => `${g.stat} +${g.d}`)
+  const cal = step.state.world.calendar
+  const seasons = Math.max(1, Math.round((step.state.clock - from) / minutesPerSeason(cal)))
+  const time = sagaSpan(seasons, step.state)
+  if (gains.length > 0) step.log('train', `[LEVEL UP] ${time} later. ${gains.join(', ')}.`)
+  else if (step.state.clock - from >= MINUTES_PER_DAY) step.log('skip', `${time} pass.`)
+}
+
 /** Rebuilds a run from its seed and full action history. */
 export function replay(options: NewRunOptions, actions: readonly Action[]): GameState {
   let state = createRun(options)
@@ -573,7 +708,6 @@ class Step implements StepContext {
     const cal = this.state.world.calendar
     const start = this.state.clock
     const seasonLength = minutesPerSeason(cal)
-    const rng = this.streams.get('skip')
     for (let k = 1; k <= seasons; k++) {
       const interrupt = this.advanceTo(start + k * seasonLength, true)
       if (interrupt) {
@@ -583,15 +717,20 @@ class Step implements StepContext {
         )
         return
       }
-      if (rng.chance(SKIP_EVENT_CHANCE_PER_SEASON)) {
-        const chapter = this.state.life.chapter
-        const options = this.state.world.skipEvents
-          .filter((e) => e.weight > 0 && (!e.chapters || e.chapters.includes(chapter)))
-          .map((e) => ({ value: e, weight: e.weight }))
-        if (options.length > 0) this.log('event', rng.weighted(options).text)
-      }
+      this.lifeEvent()
     }
     this.log('skip', `${formatDuration(this.state.clock - start, cal)} pass.`)
+  }
+
+  /** A season's chance of a life event (time skips and chapter montages). */
+  lifeEvent(): void {
+    const rng = this.streams.get('skip')
+    if (!rng.chance(SKIP_EVENT_CHANCE_PER_SEASON)) return
+    const chapter = this.state.life.chapter
+    const options = this.state.world.skipEvents
+      .filter((e) => e.weight > 0 && (!e.chapters || e.chapters.includes(chapter)))
+      .map((e) => ({ value: e, weight: e.weight }))
+    if (options.length > 0) this.log('event', rng.weighted(options).text)
   }
 
   private setClock(time: number): void {
@@ -619,7 +758,7 @@ class Step implements StepContext {
     for (let i = from + 1; i <= to; i++) {
       const reached = LIFE_CHAPTERS[i] as LifeChapter
       this.state.life.chapter = reached
-      this.log('chapter', `A new chapter of your life begins: ${reached}.`)
+      this.log('chapter', `A new arc of your life begins: ${reached}.`)
       if (reached === 'Youth' && !this.state.character.awakened) awaken(this)
     }
     this.state.life.chapter = chapter

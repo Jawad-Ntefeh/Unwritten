@@ -1,5 +1,6 @@
 import {
   combatSkills,
+  currentScene,
   CORE_STATS,
   effectiveStat,
   derivedStats,
@@ -32,7 +33,7 @@ import {
  * replays like any other.
  */
 
-export const POLICIES = ['drifter', 'adventurer', 'scholar', 'greedy'] as const
+export const POLICIES = ['saga', 'drifter', 'adventurer', 'scholar', 'greedy'] as const
 export type Policy = (typeof POLICIES)[number]
 
 export const STANCES = ['follow', 'defy', 'random'] as const
@@ -40,6 +41,7 @@ export const STANCES = ['follow', 'defy', 'random'] as const
 export type FateStance = (typeof STANCES)[number]
 
 export const POLICY_INFO: Readonly<Record<Policy, string>> = {
+  saga: 'Plays the life as a player now does: one manga chapter at a time, picking among the scene choices (no hunts while hurt).',
   drifter: 'Lets the years pass, a year at a time. Fights only what finds them.',
   greedy:
     'Trains its best stat for a week every season from birth, then skips the rest of the season. Tests stat pacing.',
@@ -349,11 +351,21 @@ function greedyAction(state: GameState, bot: BotContext): Action {
   return { type: 'train', target: bot.focus, hours: 168 }
 }
 
+/** Saga: one of the chapter's choices at random; no hunting while hurt. */
+function sagaAction(state: GameState, bot: BotContext): Action {
+  const scene = currentScene(state)
+  if (!scene) return pass
+  const hurt = hpFraction(state) < 0.5
+  const options = scene.options.filter((o) => !hurt || o.kind !== 'hunt')
+  return { type: 'saga/choose', optionId: bot.rng.pick(options).id }
+}
+
 /** The next action for this bot. The engine may still refuse it (see `fallbackAction`). */
 export function nextAction(state: GameState, bot: BotContext): Action {
   if (state.combat) return combatAction(state)
   const fate = fateAction(state, bot)
   if (fate) return fate
+  if (bot.policy === 'saga') return sagaAction(state, bot)
   if (bot.policy === 'greedy') return greedyAction(state, bot)
   if (bot.policy === 'drifter') {
     return { type: 'skip', seasons: seasonsPerYear(state.world.calendar) }

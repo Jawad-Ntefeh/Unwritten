@@ -12,8 +12,10 @@ import { sfx } from '../useGameAudio'
 import { fxPreview, useFxPreview } from './fxPreview'
 import styles from './SystemNotices.module.css'
 
-/** Every notice holds for 3 seconds, then fades (docs/ART_BIBLE.md, Components). */
-export const HOLD_MS = 3000
+/** Every notice holds for 1.5 seconds, then fades (docs/ART_BIBLE.md, Components). */
+export const HOLD_MS = 1500
+/** At most this many toasts for one moment; the story feed keeps every line. */
+export const MAX_TOASTS = 3
 /** Omens: now and then, half a second of static before a notice. */
 const STATIC_MS = 500
 const FATE_HEADERS = new Set(['DESTINY', 'FATE', 'OMEN', 'SEVERANCE'])
@@ -22,7 +24,8 @@ type Shown = Notice & { key: string; static: boolean }
 
 /**
  * System notifications: "[HEADER] Message - Tier", sliding in from the
- * top, held 3s, then fading. Click to dismiss. Epic and up are revealed in
+ * top, held 1.5s, then fading. Click to dismiss. A new moment clears the
+ * last one's toasts, so they never pile over the story. Epic and up are revealed in
  * the centre instead (Reveal). Purely visual.
  */
 export function SystemNotices() {
@@ -61,13 +64,20 @@ export function SystemNotices() {
       .filter((n) => !seen.current.has(n.key))
     if (fresh.length === 0) return
     for (const n of fresh) seen.current.add(n.key)
-    const toasts = fresh.filter((n) => n.show === 'notice')
+    // The loudest few: rarity first, then the major headers, in story order.
+    const toasts = fresh
+      .filter((n) => n.show === 'notice')
+      .map((n, i) => ({ n, i, rank: (n.rarity ? 2 : 0) + (n.major ? 1 : 0) }))
+      .sort((a, b) => b.rank - a.rank || a.i - b.i)
+      .slice(0, MAX_TOASTS)
+      .sort((a, b) => a.i - b.i)
+      .map((x) => x.n)
     const big = fresh.filter((n) => n.show === 'reveal')
     // Omens: an occasional half second of static before a notice.
     const withStatic = level >= 1 && level <= 3 && !reduced && Math.random() < 0.35
     later(() => {
       setShown((list) =>
-        [...list, ...toasts.map((n, i) => ({ ...n, static: withStatic && i === 0 }))].slice(-5),
+        toasts.length ? toasts.map((n, i) => ({ ...n, static: withStatic && i === 0 })) : list,
       )
       if (big.length) setReveals((list) => [...list, ...big])
       if (toasts.length && withStatic) sfx({ type: 'fate', stage: 'Omens' })

@@ -24,7 +24,7 @@ const LOG: LogEntry[] = [
   e(11, 'system', '[debug] Body set to 20.'),
   e(12, 'daily', 'You explore Brackenhurst for 24 hours but find nothing of note.'),
   e(13, 'death', '[DEATH] You die, of old age, in your sleep.'),
-  e(14, 'chapter', 'A new chapter of your life begins: Youth.'),
+  e(14, 'chapter', 'A new arc of your life begins: Youth.'),
 ]
 
 describe('narration reads story text only', () => {

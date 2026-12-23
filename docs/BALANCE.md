@@ -193,3 +193,26 @@ Every design target passes.
   Practice now costs Stamina or Focus, which slows skills by about a third.
 
 After any change, re-run the same settings and add a new sweep section here.
+
+## Sweep 4: manga pacing (the saga bot)
+
+The life now plays as manga chapters (src/engine/saga.ts): each choice is a montage of a
+season to three years under the same hourly growth rules, so no growth number changed. A
+new `saga` bot plays one chapter at a time, choosing among the scene's options at random
+(no hunts while below half HP). Low fantasy, 12 lives, fate answered at random:
+
+| Measure                                                    | Result             |
+| ---------------------------------------------------------- | ------------------ |
+| Median age at death                                        | 79                 |
+| Actions per life (chapters, fight turns, fate's questions) | median 72 (63–102) |
+| Fights per life                                            | median 11          |
+| Died in combat                                             | 0%                 |
+| Refused actions                                            | 0%                 |
+
+Under the old sandbox flow a life took hundreds of clicks. New targets: `saga-chapters`
+(median 20 to 90 actions) and `saga-deaths` (fewer than half die in a fight), both passing.
+
+### Still open
+
+- Nobody dies in a fight yet: hunts move only one danger step past the strongest foe beaten.
+  A Grim tone or a riskier hunt choice could raise the stakes later.
