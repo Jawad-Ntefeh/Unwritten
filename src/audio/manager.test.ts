@@ -23,6 +23,15 @@ describe('AudioManager', () => {
     expect(audio.emit({ type: 'notice' })).toBe('notice')
   })
 
+  it('resumes on a later gesture when the browser started it suspended (phones)', () => {
+    const { ctx, audio } = setup()
+    ctx.state = 'suspended'
+    audio.unlock() // a finger press: the browser keeps the sound suspended
+    ctx.state = 'suspended'
+    audio.unlock() // the tap's end: now it may play
+    expect(ctx.state).toBe('running')
+  })
+
   it('works without Web Audio at all', () => {
     const audio = new AudioManager({ createContext: () => null })
     audio.unlock()

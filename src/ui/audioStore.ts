@@ -61,7 +61,12 @@ export interface AudioStoreState {
 function browserContext(): AudioContext | null {
   const w = globalThis as typeof globalThis & { webkitAudioContext?: typeof AudioContext }
   const Ctx = w.AudioContext ?? w.webkitAudioContext
-  return Ctx ? new Ctx() : null
+  if (!Ctx) return null
+  // iPhones mute web audio while the silent switch is on, unless the page asks
+  // for 'playback' like a music or video player (Safari 16.4 and later).
+  const nav = globalThis.navigator as Navigator & { audioSession?: { type: string } }
+  if (nav?.audioSession) nav.audioSession.type = 'playback'
+  return new Ctx()
 }
 
 /** Fetches music under the site's base URL. A missing file (404) means "use the fallback". */
