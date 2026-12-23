@@ -14,14 +14,14 @@ import { Journal } from '../game/JournalView'
 import { pendingChoices } from '../game/words'
 import { PlaceActions } from '../game/PlaceActions'
 import { StoryFeed } from '../game/StoryFeed'
-import { TimeActions } from '../game/TimeActions'
+import { ChapterActions } from '../game/ChapterActions'
 import { Illustration, Portrait, WorldBanner } from '../art/Portrait'
 import { useLifeArt } from '../art/useLifeArt'
 import { FateLayer } from '../system/fate/FateLayer'
 import styles from './GameScreen.module.css'
 
 /** People now live in the journal, beside Destiny, Knowledge and the Book of Lives. */
-const TABS = ['Time', 'Place', 'Grow', 'Craft', 'Items', 'Journal'] as const
+const TABS = ['Chapter', 'Place', 'Grow', 'Craft', 'Items', 'Journal'] as const
 type Tab = (typeof TABS)[number]
 
 /** On phones only one pane shows at a time. */
@@ -90,7 +90,8 @@ function TopBar({ state, portrait }: { state: GameState; portrait: string | null
         </strong>
         <span className={c.note}>
           {formatDate(state.clock, state.world.calendar)} · age {Math.floor(ageInYears(state))} ·{' '}
-          {state.life.chapter}
+          {state.life.chapter} arc ·{' '}
+          {state.saga.episode > 0 ? `Chapter ${state.saga.episode}` : 'Prologue'}
         </span>
       </div>
       <div className={styles.bars}>
@@ -105,7 +106,7 @@ function TopBar({ state, portrait }: { state: GameState; portrait: string | null
 
 /** The life in progress: story in the middle, actions on the right, status on the left. */
 export function GameScreen({ state, onEnd }: { state: GameState; onEnd: () => void }) {
-  const [tab, setTab] = useState<Tab>('Time')
+  const [tab, setTab] = useState<Tab>('Chapter')
   const [pane, setPane] = useState<Pane>('Story')
   const interrupt = useGame((s) => s.lastInterrupt)
   const error = useGame((s) => s.error)
@@ -125,11 +126,11 @@ export function GameScreen({ state, onEnd }: { state: GameState; onEnd: () => vo
             onClick={() => setTab(t)}
           >
             {t}
-            {t === 'Journal' && choices.length > 0 ? ' •' : ''}
+            {t === 'Chapter' && choices.length > 0 && tab !== 'Chapter' ? ' •' : ''}
           </button>
         ))}
       </nav>
-      {tab === 'Time' && <TimeActions state={state} />}
+      {tab === 'Chapter' && <ChapterActions state={state} />}
       {tab === 'Place' && <PlaceActions state={state} />}
       {tab === 'Grow' && <GrowthActions state={state} />}
       {tab === 'Craft' && <CraftActions state={state} />}
@@ -174,11 +175,11 @@ export function GameScreen({ state, onEnd }: { state: GameState; onEnd: () => vo
               </div>
             )}
             {!dead && interrupt && <p className={`${c.callout} ${c.fate}`}>{interrupt.title}</p>}
-            {!dead && choices.length > 0 && tab !== 'Journal' && !state.combat && (
+            {!dead && choices.length > 0 && tab !== 'Chapter' && !state.combat && (
               <div className={`${c.callout} ${c.fate}`}>
                 <p className={c.lead}>Fate asks something of you.</p>
-                <button className={c.button} onClick={() => (setTab('Journal'), setPane('Act'))}>
-                  Open the journal
+                <button className={c.button} onClick={() => (setTab('Chapter'), setPane('Act'))}>
+                  Answer
                 </button>
               </div>
             )}

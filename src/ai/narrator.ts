@@ -87,6 +87,8 @@ export const KEY_KINDS: ReadonlySet<LogEntry['kind']> = new Set([
   'fated',
   'destiny',
   'chapter',
+  // Every manga chapter is told as a passage of its own.
+  'episode',
   'awakening',
   'title',
   'discovery',

@@ -4,9 +4,10 @@ import { Pips, RarityFrame, RarityText } from './RarityText'
 import { REVEAL_MS } from './rarityTiers'
 import { sfx } from '../useGameAudio'
 import styles from './Reveal.module.css'
+import { useSkipKeys } from './useSkipKeys'
 
 /** Epic stays this long in all before it fades by itself. */
-const EPIC_STAY_MS = 3200
+const EPIC_STAY_MS = 1800
 
 type Tier = keyof typeof REVEAL_MS
 
@@ -22,7 +23,8 @@ function typed(text: string, n: number) {
  * - Mythic: a brief shake, a red shockwave, the header types on; click (~3.5s);
  * - Unwritten: the screen glitches to monochrome; the tier name is typed,
  *   erased and typed again; click.
- * Reduced motion shows the finished panel at once.
+ * Reduced motion shows the finished panel at once. Any tap or key skips to
+ * the finished panel; the next one closes it.
  */
 export function Reveal({
   notice,
@@ -35,7 +37,9 @@ export function Reveal({
 }) {
   const tier = (notice.rarity ?? 'Epic') as Tier
   const [ready, setReady] = useState(reduced)
+  const [skipped, setSkipped] = useState(false)
   const [typedN, setTypedN] = useState(reduced ? 99 : 0)
+  const still = reduced || skipped
   const header = `[${notice.header}]`
   // Each tier's stinger, timed to its reveal (the Legendary bell to the gold rays).
   useEffect(() => {
@@ -49,10 +53,18 @@ export function Reveal({
   }, [onDone])
 
   useEffect(() => {
-    if (reduced) return
+    if (still) return
     const t = setTimeout(() => setReady(true), REVEAL_MS[tier])
     return () => clearTimeout(t)
-  }, [tier, reduced])
+  }, [tier, still])
+
+  const skip = () => {
+    if (ready || tier === 'Epic') return done.current()
+    setSkipped(true)
+    setReady(true)
+    setTypedN(99)
+  }
+  useSkipKeys(skip)
 
   // Epic leaves by itself.
   useEffect(() => {
@@ -63,7 +75,7 @@ export function Reveal({
 
   // Mythic types its header on; Unwritten types its tier name, erases it and types it again.
   useEffect(() => {
-    if (reduced || (tier !== 'Mythic' && tier !== 'Unwritten')) return
+    if (still || (tier !== 'Mythic' && tier !== 'Unwritten')) return
     const word = tier === 'Mythic' ? header : 'UNWRITTEN'
     const script =
       tier === 'Mythic'
@@ -81,19 +93,19 @@ export function Reveal({
       if (i < script.length) timer = setTimeout(tick, step)
     }, 600)
     return () => clearTimeout(timer)
-  }, [tier, reduced, header])
+  }, [tier, still, header])
 
-  const shownHeader = tier === 'Mythic' && !reduced ? typed(header, typedN) : header
+  const shownHeader = tier === 'Mythic' && !still ? typed(header, typedN) : header
   const tierName =
-    tier === 'Unwritten' && !reduced ? typed('UNWRITTEN', typedN) : notice.rarity!.toUpperCase()
+    tier === 'Unwritten' && !still ? typed('UNWRITTEN', typedN) : notice.rarity!.toUpperCase()
 
   return (
     <div
-      className={`${styles.layer} ${styles[tier]} ${reduced ? styles.still : ''}`}
+      className={`${styles.layer} ${styles[tier]} ${still ? styles.still : ''}`}
       role="dialog"
       aria-modal={tier !== 'Epic'}
       aria-label={`${notice.rarity} ${notice.header}`}
-      onClick={tier === 'Epic' || ready ? onDone : undefined}
+      onClick={skip}
     >
       {tier === 'Legendary' && <div className={styles.rays} aria-hidden="true" />}
       {tier === 'Mythic' && <div className={styles.shock} aria-hidden="true" />}

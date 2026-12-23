@@ -73,7 +73,7 @@ function toNotice(e: LogEntry): Notice | null {
   }
   switch (e.kind) {
     case 'chapter':
-      return notice(e, 'NEW CHAPTER', e.text)
+      return notice(e, 'NEW ARC', e.text)
     case 'discovery':
       return notice(e, 'DISCOVERY', e.text)
     case 'skill':

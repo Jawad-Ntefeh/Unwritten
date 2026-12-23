@@ -28,8 +28,13 @@ a clean slate; only a read-only Book of Lives memorial persists between runs.
 ## Core systems
 - Time: three speeds. Scene (minutes), daily action (hours or days), time skip (seasons or years;
   events rolled during the skip; fated events interrupt it). The world clock never stops.
-  Life chapters: Childhood, Youth, Prime, Decline, Twilight, mapped onto the world's lifespan.
-  Age changes growth rates and body stats.
+  Life chapters (shown as arcs): Childhood, Youth, Prime, Decline, Twilight, mapped onto the
+  world's lifespan. Age changes growth rates and body stats.
+- Pacing: the life plays as a manga (src/engine/saga.ts). Each chapter opens on a scene with 3-4
+  big choices (train, study or meditate, hunt, journey or bond) derived from the state; the
+  'saga/choose' action plays it as a montage of months or years by the normal hourly rules, sums
+  the gains in one [LEVEL UP] line, and may end in a fight. Fated events still cut it short. A
+  life is about 30-60 chapters. The sandbox actions stay for the other tabs, bots and debug.
 - Character: core stats Body, Agility, Mind, Spirit, Presence, Luck. Derived HP, Stamina, Focus.
   1 to 3 world stats per genre. Skills have category, level and rarity, and can evolve at level
   milestones. Titles give small passives. Innate Talent rolled at birth. Companions in some worlds.

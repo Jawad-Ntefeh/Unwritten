@@ -49,6 +49,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   /** Scene speed: put on or take off gear. */
   z.object({ type: z.literal('equip'), gearUid: z.string().min(1) }),
   z.object({ type: z.literal('unequip'), slot: z.enum(['weapon', 'armor']) }),
+  /** A manga chapter: take one of the current scene's choices (src/engine/saga.ts). */
+  z.object({ type: z.literal('saga/choose'), optionId: z.string().min(1) }),
   /** Scene speed: answer a choice a Fate Thread put before you. */
   z.object({
     type: z.literal('fate/choose'),

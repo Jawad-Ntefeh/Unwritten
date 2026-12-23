@@ -45,7 +45,13 @@ Fonts are self-hosted via @fontsource. There are no external font requests.
 ## Components
 
 - **Status window:** core stats on the left, derived stats on the right, world stats below a divider, small bars.
-- **System notification:** slides from the top, holds 3s, fades. Format: `[HEADER] Message - Tier`.
+- **System notification:** slides from the top, holds 1.5s, fades. Format: `[HEADER] Message - Tier`.
+  At most three per moment (rarity and major headers first); the next moment replaces them.
+- **Chapter panel:** `Chapter N` in large header type, the arc and age quiet on the right, then
+  the scene's choices as a choice list (metadata: what it trains and how long it takes). Fate's
+  questions take its place until answered. In the story feed each chapter opens on a title card.
+- **Skipping:** any tap or key finishes a reveal or the Severance at once; the next one closes it.
+  Common and Uncommon never pause play.
 - **Story panel:** no edge, text on the background.
 - **Choice list:** full-width rows with an index number, the text, and quiet metadata on the right. Accent edge on hover and focus.
 - **Combat panel:** enemy at the top, player at the bottom, action grid between, turn order as small portraits.

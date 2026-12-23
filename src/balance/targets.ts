@@ -53,6 +53,23 @@ export const TARGETS: readonly Target[] = [
     }),
   },
   {
+    id: 'saga-chapters',
+    label: 'A life is a manga: 20 to 90 actions (median)',
+    policies: ['saga'],
+    minLives: 5,
+    check: (s) => ({
+      ok: s.actions.median >= 20 && s.actions.median <= 90,
+      detail: `median ${s.actions.median} actions (chapters, fights and fate's questions), range ${s.actions.min}–${s.actions.max}`,
+    }),
+  },
+  {
+    id: 'saga-deaths',
+    label: 'Fewer than half of saga lives end in a fight',
+    policies: ['saga'],
+    minLives: 10,
+    check: (s) => ({ ok: s.combatDeathRate < 50, detail: `${s.combatDeathRate}% died in combat` }),
+  },
+  {
     id: 'combat-deaths',
     label: 'Fewer than half of adventurers die in a fight',
     policies: ['adventurer'],

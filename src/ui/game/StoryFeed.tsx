@@ -20,6 +20,7 @@ const KIND_CLASS: Partial<Record<LogEntry['kind'], string>> = {
   skill: styles.highlight,
   loot: styles.highlight,
   chapter: styles.chapter,
+  episode: styles.episode,
   birth: styles.chapter,
   combat: styles.combat,
   injury: styles.combat,
